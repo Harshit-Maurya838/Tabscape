@@ -3,3 +3,6 @@
 node_modules/
 .claude/settings.local.json
 release-notes.md
+PRODUCT.md
+.impeccable
+DESIGN.md

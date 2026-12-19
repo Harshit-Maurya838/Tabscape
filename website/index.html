@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tabscape: a calm new tab for Chrome</title>
+<meta name="description" content="A free, open source new tab for Chrome and other Chromium browsers: a big clock behind the hills, a small dock of your own apps, and nothing that asks for your attention.">
+<meta name="theme-color" content="#0b1a1d">
+<meta property="og:title" content="Tabscape: a calm new tab for Chrome">
+<meta property="og:description" content="A big clock behind the hills, a small dock of your own apps, and nothing that asks for your attention.">
+<meta property="og:image" content="https://tabscape.harshitworks.tech/assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preload" href="assets/fonts/oswald-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/wall/dusk-2560.webp" imagesrcset="assets/wall/dusk-1440.webp 1440w, assets/wall/dusk-2560.webp 2560w" imagesizes="100vw">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+
+<!-- The scene: wallpapers, the clock, and each wallpaper's cut-out on top of it. -->
+<div class="scene" aria-hidden="true">
+  <div class="stage" id="stage">
+    <div class="layer layer-bg">
+      <img class="wall" data-wall="dusk" alt="" src="assets/wall/dusk-2560.webp" srcset="assets/wall/dusk-1440.webp 1440w, assets/wall/dusk-2560.webp 2560w" sizes="100vw" fetchpriority="high">
+      <img class="wall" data-wall="glen" alt="" src="assets/wall/glen-1440.webp" srcset="assets/wall/glen-1440.webp 1440w, assets/wall/glen-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <img class="wall" data-wall="mist" alt="" src="assets/wall/mist-1440.webp" srcset="assets/wall/mist-1440.webp 1440w, assets/wall/mist-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <img class="wall" data-wall="mountains" alt="" src="assets/wall/mountains-1440.webp" srcset="assets/wall/mountains-1440.webp 1440w, assets/wall/mountains-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <span class="layer-tag">The picture</span>
+    </div>
+    <div class="layer layer-clock">
+      <div class="time" id="time">
+        <div class="date" id="date">&nbsp;</div>
+        <div class="clock" id="clock">9:41</div>
+      </div>
+      <span class="layer-tag">The clock</span>
+    </div>
+    <div class="layer layer-fg">
+      <img class="wall" data-wall="dusk" alt="" src="assets/wall/dusk-fg-2560.webp" srcset="assets/wall/dusk-fg-1440.webp 1440w, assets/wall/dusk-fg-2560.webp 2560w" sizes="100vw">
+      <img class="wall" data-wall="glen" alt="" src="assets/wall/glen-fg-1440.webp" srcset="assets/wall/glen-fg-1440.webp 1440w, assets/wall/glen-fg-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <img class="wall" data-wall="mist" alt="" src="assets/wall/mist-fg-1440.webp" srcset="assets/wall/mist-fg-1440.webp 1440w, assets/wall/mist-fg-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <img class="wall" data-wall="mountains" alt="" src="assets/wall/mountains-fg-1440.webp" srcset="assets/wall/mountains-fg-1440.webp 1440w, assets/wall/mountains-fg-2560.webp 2560w" fetchpriority="low" decoding="async" sizes="100vw">
+      <span class="layer-tag">The cut-out</span>
+    </div>
+  </div>
+  <div class="night"></div>
+</div>
+
+<header class="top">
+  <a class="brand" href="#home" aria-label="Tabscape, back to the start">
+    <img src="assets/logo.svg" width="28" height="28" alt="">
+    <span>Tabscape</span>
+  </a>
+  <nav class="guide" aria-label="Channels">
+    <a href="#home">Home</a>
+    <a href="#depth">Depth</a>
+    <a href="#modes">Modes</a>
+    <a href="#search">Search</a>
+    <a href="#widgets">Widgets</a>
+    <a href="#engine">3D Engine</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#install">Install</a>
+  </nav>
+  <a class="pill-btn gh" href="https://github.com/Harshit-Maurya838/Tabscape" rel="noopener">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+    <span>GitHub</span>
+  </a>
+</header>
+
+<main>
+
+  <!-- CH 1 -->
+  <section class="ch ch-home" id="home" data-clock="20,0,1" data-clock-m="32,1" data-wall="dusk" data-label="Dusk">
+    <h1 class="hook">A new tab that feels like a quiet place</h1>
+    <div class="home-foot">
+      <p class="lede">Tabscape is a free, open source new tab for Chrome and other Chromium browsers. A big clock behind the hills, a small dock of your own apps, and nothing that asks for your attention.</p>
+      <div class="dock" role="group" aria-label="Get Tabscape">
+        <a class="tile tile-download" href="https://github.com/Harshit-Maurya838/Tabscape/releases/latest/download/Tabscape.zip">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+          Download Tabscape
+        </a>
+        <a class="tile" href="#install" data-tip="Install in a minute" aria-label="Install in a minute">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></svg>
+        </a>
+        <a class="tile" href="#depth" data-tip="Take the tour" aria-label="Take the tour">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.5 9 9l4 6 3-4 5 7.5Z"/><circle cx="16.5" cy="6" r="1.8"/></g></svg>
+        </a>
+        <a class="tile" href="https://github.com/Harshit-Maurya838/Tabscape" rel="noopener" data-tip="Source on GitHub" aria-label="Source on GitHub">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></g></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 2 -->
+  <section class="ch ch-depth" id="depth" data-clock="13.5,8,1" data-clock-m="9,.8" data-wall="glen" data-label="Glen">
+    <div class="panel panel-left">
+      <h2>The clock lives behind the hills</h2>
+      <p>Every wallpaper comes with a cut-out of its foreground, so the time sits inside the scene instead of on top of it, like the home screen of a good TV.</p>
+      <p>Four built-in scenes, Dusk, Glen, Mist and Mountains, each with its own clock spot and fade. The clock can take its colour from the picture, and text turns dark on light wallpapers so it stays readable.</p>
+      <button class="pill-btn split-btn" id="splitBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3 12 9 4.5 9-4.5" opacity=".7"/><path d="m3 16.5 9 4.5 9-4.5" opacity=".45"/></g></svg>
+        <span>Pull the layers apart</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- CH 3 -->
+  <section class="ch ch-modes" id="modes" data-clock="20,-15,1" data-clock-m="8,.75" data-wall="dusk" data-label="Chill">
+    <div class="panel panel-right">
+      <div class="seg" role="group" aria-label="Pick a mode">
+        <button type="button" data-mode="chill" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></svg>Chill
+        </button>
+        <button type="button" data-mode="work" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/></g></svg>Work
+        </button>
+      </div>
+      <h2 id="modeTitle">11 pm on a Sunday</h2>
+      <p id="modeText">Chill mode keeps the evening apps close: something to watch, something to listen to, your notes. Dusk on the wall and the clock in 12-hour time.</p>
+      <ul class="mini-dock" id="modeDock" aria-label="Apps in this mode">
+        <li>Netflix</li><li>Spotify</li><li>YouTube</li><li>Notes</li>
+      </ul>
+      <p class="fine">Each mode keeps its own apps, wallpaper and clock. Add more modes, or give each one a fully separate setup.</p>
+    </div>
+  </section>
+
+  <!-- CH 4 -->
+  <section class="ch ch-search" id="search" data-clock="13,0,.62" data-clock-m="11,.7" data-wall="mountains" data-label="Mountains">
+    <div class="panel panel-center">
+      <h2>One box for your apps and the web</h2>
+      <p>Search with Google, Claude, ChatGPT, Perplexity and more, or jump straight to a developer site with a shortcut. On a Tabscape tab you can start typing anywhere. Try it here.</p>
+      <form class="search" id="searchForm" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>
+        <label class="sr" for="q">Try a search shortcut</label>
+        <input id="q" name="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try !cf 1520A or !mdn grid">
+        <kbd>Enter</kbd>
+      </form>
+      <p class="hint" id="hint" aria-live="polite">Type <b>!</b> and a shortcut, then what you're looking for.</p>
+      <div class="bangs" id="bangs" aria-label="Shortcuts"></div>
+    </div>
+  </section>
+
+  <!-- CH 5 -->
+  <section class="ch ch-widgets" id="widgets" data-clock="13.5,0,1" data-clock-m="0,0" data-wall="glen" data-label="Glen" data-night="1">
+    <div class="widgets-wrap">
+      <div class="widgets-copy">
+        <h2>Widgets that wait until you look</h2>
+        <p>To-do, Notes, Sticky note, Pomodoro, World clock, Weather, Calendar, Events, App folders, Gmail accounts, GitHub, GitLab, Jira, Pinterest and Coding contests. Snap them to a grid or place them freely. Every widget starts switched off.</p>
+      </div>
+      <div class="widgets">
+        <article class="w w-todo">
+          <h3>To-do</h3>
+          <ul>
+            <li><label><input type="checkbox" checked> Water the plants</label></li>
+            <li><label><input type="checkbox"> Finish the CSS for settings</label></li>
+            <li><label><input type="checkbox"> Call Mum back</label></li>
+          </ul>
+        </article>
+        <article class="w w-pomo">
+          <h3>Pomodoro</h3>
+          <div class="pomo-time" id="pomoTime">25:00</div>
+          <button class="pill-btn" id="pomoBtn" type="button">Start focus</button>
+          <p class="w-note">Can block distracting sites while you focus, if you turn it on.</p>
+        </article>
+        <article class="w w-world">
+          <h3>World clock</h3>
+          <ul id="worldList">
+            <li><span>London</span><b data-tz="Europe/London">--:--</b></li>
+            <li><span>New York</span><b data-tz="America/New_York">--:--</b></li>
+            <li><span>Tokyo</span><b data-tz="Asia/Tokyo">--:--</b></li>
+          </ul>
+        </article>
+        <article class="w w-contests">
+          <h3>Coding contests</h3>
+          <ul>
+            <li><span>Codeforces Round</span><b>in 2d 4h</b></li>
+            <li><span>LeetCode Weekly</span><b>in 3d 11h</b></li>
+            <li><span>AtCoder Beginner</span><b>in 5d 1h</b></li>
+          </ul>
+          <p class="w-note">Example rounds. The real widget lists upcoming contests from Codeforces, LeetCode, CodeChef and AtCoder.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 6 -->
+  <section class="ch ch-engine" id="engine" data-clock="14,14,1" data-clock-m="8,.75" data-wall="mountains" data-label="Your photo">
+    <div class="panel panel-left">
+      <h2>Bring your own photo</h2>
+      <p>The 3D Wallpaper Engine turns any picture into a Tabscape wallpaper with the clock tucked behind the subject. An on-device depth model finds what's in front. It's an optional ~27&nbsp;MB download, and your photo never leaves your computer.</p>
+      <p>Fine-tune the depth, the edge softness and the clock height, or paint the cut-out by hand.</p>
+      <div class="slider">
+        <label for="clockHeight">Clock height <span>(try it on this picture)</span></label>
+        <input id="clockHeight" type="range" min="2" max="40" step="0.5" value="14">
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 7 -->
+  <section class="ch ch-privacy" id="privacy" data-clock="10,-15,1" data-clock-m="8,.75" data-wall="mist" data-label="Mist">
+    <div class="panel panel-right">
+      <h2>Nothing leaves your browser</h2>
+      <dl class="facts">
+        <div><dt>No account</dt><dd>Open a tab and it works. There's nothing to sign up for.</dd></div>
+        <div><dt>No server</dt><dd>Settings, notes, widgets and wallpapers live in your browser's own storage.</dd></div>
+        <div><dt>No tracking</dt><dd>No analytics, no cookies. Network requests happen only for what you use, like weather or a service you connect.</dd></div>
+      </dl>
+      <a class="text-link" href="https://github.com/Harshit-Maurya838/Tabscape#privacy" rel="noopener">Read what it asks for and why</a>
+    </div>
+  </section>
+
+  <!-- CH 8 -->
+  <section class="ch ch-install" id="install" data-clock="0,0,0" data-clock-m="0,0" data-wall="dusk" data-label="Dusk, night mode" data-night="1">
+    <div class="panel panel-install">
+      <h2>On your new tab in about a minute</h2>
+      <p>Tabscape isn't on the Chrome Web Store yet, so you load it yourself.</p>
+      <ol class="steps">
+        <li><span><b>Download and unzip</b> it somewhere it can stay, like Documents.</span></li>
+        <li><span><b>Open <code>chrome://extensions</code></b> and turn on Developer mode, top right.</span></li>
+        <li><span><b>Click Load unpacked</b> and choose the <code>Tabscape</code> folder with <code>manifest.json</code> directly inside it.</span></li>
+        <li><span><b>Open a new tab</b> and choose Keep it if Chrome asks.</span></li>
+      </ol>
+      <a class="big-download" href="https://github.com/Harshit-Maurya838/Tabscape/releases/latest/download/Tabscape.zip">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Download Tabscape
+      </a>
+      <p class="fine">Works in Edge, Brave, Arc, Opera and Vivaldi too. After that, updates are one click: a small notice appears in the corner when a new release is out. Stuck? See <a href="https://github.com/Harshit-Maurya838/Tabscape#troubleshooting" rel="noopener">troubleshooting</a>.</p>
+    </div>
+    <footer class="foot">
+      <span>MIT licensed</span>
+      <a href="https://github.com/Harshit-Maurya838/Tabscape" rel="noopener">GitHub</a>
+      <a href="https://github.com/Harshit-Maurya838/Tabscape/issues" rel="noopener">Report a bug</a>
+      <span>Made with care by <a href="https://github.com/Harshit-Maurya838" rel="noopener">Harshit</a></span>
+    </footer>
+  </section>
+
+</main>
+
+<div class="tuner" aria-label="Channel">
+  <button type="button" id="prevCh" aria-label="Previous channel">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m14.5 6-6 6 6 6"/></svg>
+  </button>
+  <p class="tuner-label" aria-live="polite"><b id="chNum">CH 1</b> <span id="chName">Dusk</span></p>
+  <button type="button" id="nextCh" aria-label="Next channel">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m9.5 6 6 6-6 6"/></svg>
+  </button>
+</div>
+
+</body>
+</html>
