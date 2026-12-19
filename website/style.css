@@ -152,6 +152,7 @@ body.split .layer-bg::before { content: ''; position: absolute; inset: 0; box-sh
 .pill-btn:hover { background: rgba(30, 48, 54, .7); border-color: rgba(255,255,255,.26); }
 .pill-btn:active { transform: scale(.97); }
 .pill-btn[aria-pressed="true"] { background: var(--text); color: #111; border-color: var(--text); }
+.gh-star { color: var(--dusk); }
 
 /* ---------- channels ---------- */
 main { position: relative; z-index: 10; }

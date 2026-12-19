@@ -5,3 +5,6 @@ tests/ export-ignore
 .github/ export-ignore
 .gitignore export-ignore
 website/ export-ignore
+README.md export-ignore
+assets/logo.png export-ignore
+assets/screenshot-work-mode.jpg export-ignore
