@@ -934,6 +934,11 @@ export const extraWidgets = {
           const badge = a.querySelector('.ct-site');
           badge.textContent = site.short; badge.title = site.name;
           badge.style.setProperty('--h', site.hue);
+          // Site logo; the letter badge stays if it fails to load.
+          const logo = new Image();
+          logo.alt = '';
+          logo.onload = () => { badge.replaceChildren(logo); badge.classList.add('logo'); };
+          logo.src = `https://www.google.com/s2/favicons?domain=${new URL(c.url).hostname}&sz=64`;
           a.querySelector('.ct-name').textContent = c.name;
           const start = new Date(c.start);
           a.querySelector('.ct-time').textContent = `${start.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtClock(start, { minutes: 'auto' })}`;
