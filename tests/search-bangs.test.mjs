@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { parseBang } = await import('../js/search.js');
+const { parseBang, bangHints, BANGS } = await import('../js/search.js');
 const url = (t) => { const b = parseBang(t); return b && b.bang.url(b.q); };
 
 test('problem shortcuts open the problem', () => {
@@ -16,4 +16,12 @@ test('anything that is not a shortcut is a normal search', () => {
   assert.equal(parseBang('!nope x'), null);
   assert.equal(parseBang('!so'), null);
   assert.equal(parseBang('hello !so x'), null);
+});
+
+test('typing "!" lists the shortcuts it could be', () => {
+  assert.deepEqual(bangHints('!c').map(([k]) => k), ['cf', 'cpp']);
+  assert.equal(bangHints('!mdn').length, 1);
+  assert.equal(bangHints('!').length, Object.keys(BANGS).length);
+  assert.equal(bangHints('!so x'), null);
+  assert.equal(bangHints('hello'), null);
 });

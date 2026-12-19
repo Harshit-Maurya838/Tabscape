@@ -50,6 +50,12 @@ export function parseBang(text) {
   return bang ? { bang, q: m[2].trim() } : null;
 }
 
+/** "!m" → shortcuts starting with "m", as [key, bang]; null when the text isn't a shortcut being typed. */
+export function bangHints(text) {
+  const m = text.trim().match(/^!(\w*)$/);
+  return m && Object.entries(BANGS).filter(([k]) => k.startsWith(m[1].toLowerCase()));
+}
+
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>',
   chev: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7 10l5 5 5-5"/></svg>',
@@ -207,6 +213,15 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     root.classList.add('has-hint');
     const b = parseBang(q);
     if (b) { hint.innerHTML = 'Press <kbd>Enter</kbd> to search <b></b>'; hint.querySelector('b').textContent = b.bang.name; return; }
+    const hints = bangHints(q);
+    if (hints) {
+      const exact = hints.find(([k]) => k === q.slice(1).toLowerCase());
+      // Names and keys are our own constants, so building HTML from them is safe.
+      hint.innerHTML = exact ? `Add a space, then what to search on <b>${exact[1].name}</b>`
+        : hints.length ? hints.slice(0, 5).map(([k, v]) => `<kbd>!${k}</kbd> ${v.name}`).join('<span class="sr-sep">·</span>') + (hints.length > 5 ? '<span class="sr-sep">·</span>…' : '')
+        : 'No shortcut by that name';
+      return;
+    }
     const app = matches[sel];
     hint.innerHTML = app
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
