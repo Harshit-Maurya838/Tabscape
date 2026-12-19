@@ -22,6 +22,7 @@ const I = {
   gh: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="4" height="4" rx="1.2" opacity=".35"/><rect x="10" y="4" width="4" height="4" rx="1.2"/><rect x="17" y="4" width="4" height="4" rx="1.2" opacity=".6"/><rect x="3" y="10" width="4" height="4" rx="1.2"/><rect x="10" y="10" width="4" height="4" rx="1.2" opacity=".35"/><rect x="17" y="10" width="4" height="4" rx="1.2"/><rect x="3" y="16" width="4" height="4" rx="1.2" opacity=".6"/><rect x="10" y="16" width="4" height="4" rx="1.2"/><rect x="17" y="16" width="4" height="4" rx="1.2" opacity=".35"/></svg>',
   code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
+  news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h6"/></svg>',
   wx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="9" r="3"/><path d="M8 3.5v1.2M3.2 9H4.4M4.6 5.2l.8.8"/><path d="M7 18.5h10.2a3.6 3.6 0 0 0 .4-7.18 5.2 5.2 0 0 0-10 .9A3.1 3.1 0 0 0 7 18.5z"/></svg>',
 };
 
@@ -303,6 +304,61 @@ function ctWhen(c, now = Date.now()) {
     return dd ? `${dd}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
   };
   return c.start <= now ? `Live · ${span(c.start + c.len - now)} left` : `in ${span(c.start - now)}`;
+}
+
+/* ---------------- tech news ---------------- */
+// Top stories from each site's public API (no sign-in). Same shape as contests: one site failing
+// never hides the others; cached 15 minutes (5 when a site failed).
+const NEWS_SITES = {
+  hn: {
+    name: 'Hacker News', short: 'HN', hue: 24, home: 'news.ycombinator.com',
+    async load() {
+      const j = await (await ctFetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20')).json();
+      return j.hits.map((h) => ({ title: h.title, url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, points: h.points, comments: h.num_comments, at: h.created_at_i * 1000 }));
+    },
+  },
+  devto: {
+    name: 'DEV', short: 'DEV', hue: 0, home: 'dev.to',
+    async load() {
+      const j = await (await ctFetch('https://dev.to/api/articles?top=1&per_page=20')).json();
+      return j.map((a) => ({ title: a.title, url: a.url, points: a.positive_reactions_count, comments: a.comments_count, at: Date.parse(a.published_timestamp) }));
+    },
+  },
+  lobsters: {
+    name: 'Lobsters', short: 'L', hue: 350, home: 'lobste.rs',
+    async load() {
+      const j = await (await ctFetch('https://lobste.rs/hottest.json')).json();
+      return j.slice(0, 20).map((s) => ({ title: s.title, url: s.url || s.comments_url, points: s.score, comments: s.comment_count, at: Date.parse(s.created_at) }));
+    },
+  },
+};
+async function loadNews(force = false) {
+  const KEY = 'news:all';
+  if (!force) {
+    try { const hit = JSON.parse(localStorage.getItem(KEY)); if (hit && Date.now() - hit.at < (hit.failed.length ? 5 : 15) * 60000) return hit; } catch { /* no cache */ }
+  }
+  const ids = Object.keys(NEWS_SITES);
+  const got = await Promise.allSettled(ids.map((id) => NEWS_SITES[id].load()));
+  const failed = ids.filter((_, i) => got[i].status === 'rejected');
+  if (failed.length === ids.length) throw new Error('Couldn’t reach the news sites.');
+  const lists = Object.fromEntries(ids.map((id, i) => [id, got[i].status === 'fulfilled'
+    ? got[i].value.filter((n) => n.title && /^https?:/.test(n.url)).map((n) => ({ ...n, site: id })) : []]));
+  const data = { at: Date.now(), lists, failed };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* full */ }
+  return data;
+}
+/** Each site's top stories taken in turn, so every source you picked stays near the top. */
+function newsMix(lists, ids, max = 30) {
+  const out = [];
+  for (let i = 0; out.length < max && ids.some((id) => lists[id]?.[i]); i++) {
+    for (const id of ids) if (lists[id]?.[i] && out.length < max) out.push(lists[id][i]);
+  }
+  return out;
+}
+/** "5m", "3h", "2d" */
+function ago(t, now = Date.now()) {
+  const m = Math.max(1, Math.round((now - t) / 60000)), h = Math.floor(m / 60), dd = Math.floor(h / 24);
+  return dd ? `${dd}d` : h ? `${h}h` : `${m}m`;
 }
 
 const wxCache = new Map();
@@ -1107,6 +1163,66 @@ export const extraWidgets = {
       });
     },
     chips: (w) => Object.entries(CT_SITES).map(([id, site]) => ({
+      label: site.name,
+      get: () => !(w.data.off || []).includes(id),
+      set: (v) => { w.data.off = (w.data.off || []).filter((x) => x !== id).concat(v ? [] : [id]); },
+    })),
+    settings: (w) => [
+      { actions: [{ label: 'Refresh now', run: () => { w._force = true; } }] },
+    ],
+  },
+
+  news: {
+    name: 'Tech news',
+    description: 'Top stories from Hacker News, DEV and Lobsters.',
+    icon: I.news,
+    size: '4x2',
+    sizes: ['2x4', '4x2', '4x4'],
+    create: () => ({ off: [] }),
+    mount(body, w) {
+      const d = w.data;
+      body.innerHTML = '<div class="ct"><div class="ct-list"><div class="ct-note">Loading stories…</div></div></div>';
+      const list = body.querySelector('.ct-list');
+      const force = !!w._force; delete w._force;
+      loadNews(force).then((data) => {
+        if (!body.isConnected) return;
+        const ids = Object.keys(NEWS_SITES).filter((id) => !(d.off || []).includes(id));
+        const items = newsMix(data.lists, ids);
+        if (!items.length) { list.innerHTML = '<div class="ct-note">No stories from the sites you picked.</div>'; return; }
+        const now = Date.now();
+        list.replaceChildren(...items.map((n) => {
+          const site = NEWS_SITES[n.site];
+          const a = document.createElement('a');
+          a.className = 'ct-row';
+          a.href = n.url; a.target = '_blank'; a.rel = 'noreferrer';
+          a.innerHTML = '<span class="ct-site"></span><span class="ct-main"><span class="ct-name"></span><span class="ct-time"></span></span><span class="ct-when"></span>';
+          const badge = a.querySelector('.ct-site');
+          badge.textContent = site.short; badge.title = site.name;
+          badge.style.setProperty('--h', site.hue);
+          const logo = new Image();
+          logo.alt = '';
+          logo.onload = () => { badge.replaceChildren(logo); badge.classList.add('logo'); };
+          logo.src = `https://www.google.com/s2/favicons?domain=${site.home}&sz=64`;
+          a.querySelector('.ct-name').textContent = n.title;
+          a.querySelector('.ct-name').title = n.title;
+          a.querySelector('.ct-time').textContent = `${n.points ?? 0} points · ${n.comments ?? 0} comments`;
+          a.querySelector('.ct-when').textContent = Number.isFinite(n.at) ? ago(n.at, now) : '';
+          return a;
+        }));
+        const missed = data.failed.filter((id) => ids.includes(id));
+        if (missed.length) {
+          const note = document.createElement('div');
+          note.className = 'ct-note';
+          note.textContent = `Couldn’t reach ${missed.map((id) => NEWS_SITES[id].name).join(', ')}.`;
+          list.append(note);
+        }
+      }).catch((e) => {
+        if (!body.isConnected) return;
+        list.innerHTML = '<div class="ct-note"></div>';
+        list.firstChild.textContent = e.message;
+      });
+    },
+    chips: (w) => Object.entries(NEWS_SITES).map(([id, site]) => ({
       label: site.name,
       get: () => !(w.data.off || []).includes(id),
       set: (v) => { w.data.off = (w.data.off || []).filter((x) => x !== id).concat(v ? [] : [id]); },
