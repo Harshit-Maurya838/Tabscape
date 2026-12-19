@@ -1,5 +1,6 @@
 // Pomodoro, quick capture, calendar, calendar agenda, and the day weather card.
 import { uiConfirm } from './ui-dialog.js';
+import { parseHtml } from './quiet-errors.js';
 import * as store from './store.js';
 import { openNotes, listNotes, titleOf, snippetOf, when, NOTES_LOGO } from './notes.js';
 import { fetchForecast, searchCities, currentPosition, iconSvg, iconColor, skyOf, describe, kindOf } from './weather.js';
@@ -150,7 +151,7 @@ async function loadContrib(user, force = false) {
   const r = await fetch(`https://github.com/users/${encodeURIComponent(user)}/contributions`, { credentials: 'omit' });
   if (r.status === 404) throw new Error('No GitHub user with that name.');
   if (!r.ok) throw new Error('Couldn’t reach GitHub.');
-  const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+  const doc = parseHtml(await r.text());
   const days = [...doc.querySelectorAll('[data-date][data-level]')]
     .map((td) => ({ date: td.getAttribute('data-date'), level: +td.getAttribute('data-level') || 0 }))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -203,7 +204,7 @@ const CT_SITES = {
     name: 'AtCoder', short: 'AC', hue: 0,
     async load() {
       // No API: read the contests page. Times look like "2026-12-20 21:00:00+0900", lengths "01:40".
-      const doc = new DOMParser().parseFromString(await (await ctFetch('https://atcoder.jp/contests/')).text(), 'text/html');
+      const doc = parseHtml(await (await ctFetch('https://atcoder.jp/contests/')).text());
       return [...doc.querySelectorAll('#contest-table-action tbody tr, #contest-table-upcoming tbody tr')].map((tr) => {
         const t = tr.querySelector('time')?.textContent.trim().replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2');
         const a = tr.querySelector('a[href^="/contests/"]');
@@ -285,9 +286,9 @@ export const extraWidgets = {
       ring.innerHTML = '<path class="pm-ring-track" pathLength="100"/><path class="pm-ring-line" pathLength="100"/>';
       if (d.ring !== false) card?.append(ring);
       function shapeRing() {
-        if (!card) return;
-        const W = card.clientWidth, H = card.clientHeight;
-        const r = Math.max(0, parseFloat(getComputedStyle(card).borderTopLeftRadius) - 3);
+        const W = card?.clientWidth, H = card?.clientHeight;
+        if (!W || !H) return; // hidden or not laid out yet: the observer calls again once it has a size
+        const r = Math.max(0, (parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0) - 3);
         const i = 3, x0 = i, y0 = i, x1 = W - i, y1 = H - i, mid = W / 2; // half the line's width, so it hugs the edge
         const dpath = `M${mid},${y0} H${x1 - r} A${r},${r} 0 0 1 ${x1},${y0 + r} V${y1 - r} A${r},${r} 0 0 1 ${x1 - r},${y1} H${x0 + r} A${r},${r} 0 0 1 ${x0},${y1 - r} V${y0 + r} A${r},${r} 0 0 1 ${x0 + r},${y0} Z`;
         ring.setAttribute('viewBox', `0 0 ${W} ${H}`);

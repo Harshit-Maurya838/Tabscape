@@ -1,3 +1,4 @@
+import { parseHtml } from './quiet-errors.js';
 // Icon pipeline.
 //
 // Order of preference:
@@ -139,7 +140,7 @@ export async function scanPage(pageUrl) {
     const bare = (u) => new URL(u).hostname.replace(/^www\./, '');
     if (bare(base) !== bare(pageUrl)) { result.trusted = false; return result; }
     const html = await r.text();
-    doc = new DOMParser().parseFromString(html, 'text/html');
+    doc = parseHtml(html);
   } catch {
     return result;
   }

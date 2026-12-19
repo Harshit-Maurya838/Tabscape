@@ -13,6 +13,10 @@
 
 export const note = (...args) => console.debug('[Tabscape]', ...args);
 
+// Parsing a fetched page here makes Chrome log a CSP "error" for every onclick=… in it (they're
+// blocked anyway). Renaming them first keeps the page readable and the log clean.
+export const parseHtml = (html) => new DOMParser().parseFromString(html.replace(/(\s)on([a-z]+\s*=)/gi, '$1data-on$2'), 'text/html');
+
 const EXPECTED = /abort|network|failed to fetch|load failed|timed? ?out|decode|not ?allowed|quota|offline/i;
 const expected = (reason) => reason?.name === 'AbortError' || EXPECTED.test(`${reason?.name || ''} ${reason?.message || reason || ''}`);
 
