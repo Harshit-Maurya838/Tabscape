@@ -510,6 +510,7 @@ async function switchMode(id) {
   syncAdvanced();
   requestAnimationFrame(() => dockStack.classList.remove('mode-out'));
   switching = false;
+  addGoogleFolder();
   await wait(250); // partway into the wallpaper blend
   if (turn === switchTurn) document.body.classList.remove('clock-out');
 }
@@ -2733,11 +2734,11 @@ const widgets = createWidgetLayer({
 // Look again when you come back to the tab (e.g. after opening Gmail).
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state) addGoogleFolder(); });
 // The first time Gmail accounts are found on this browser, a "Gmail accounts" widget is added
-// for them (once; remove it and it stays gone, and it's always in + → Widgets).
+// for them in Work mode (once; remove it and it stays gone, and it's always in + → Widgets).
 async function addGoogleFolder() {
-  if (state.gaccAdded) return;
+  if (state.gaccAdded || state.activeProfile !== 'work') return; // waits until Work is open
   const list = await loadGoogleAccounts().catch(() => []);
-  if (!list.length) return; // not signed in to Gmail yet: try again later
+  if (!list.length || state.activeProfile !== 'work') return; // not signed in yet, or left Work meanwhile
   state.gaccAdded = true;
   save();
   if (!state.profiles.some((p) => (p.widgets || []).some((w) => w.type === 'gaccounts'))) {
