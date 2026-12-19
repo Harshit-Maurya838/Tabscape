@@ -59,12 +59,14 @@ Use the [issue templates](https://github.com/Harshit-Maurya838/Tabscape/issues/n
 ## Releasing (maintainers)
 
 1. Raise `"version"` in `manifest.json`, e.g. `1.1.0`, and merge it.
-2. Tag that commit with the same version and push the tag:
+2. Write the release description in a file (Markdown works), tag that commit with the same version and push the tag:
 
    ```sh
-   git tag v1.1.0
+   git tag -a v1.1.0 -F release-notes.md --cleanup=verbatim   # keeps "## headings"
    git push origin v1.1.0
    ```
+
+   The tag's message becomes the top of the release description, and GitHub's list of merged pull requests is added below it. Don't commit `release-notes.md`.
 
 3. The **Release** workflow runs the tests, checks that the tag matches `manifest.json`, builds `Tabscape.zip` (a `Tabscape/` folder, without `tests/` and `.github/`) and publishes the GitHub release with generated notes. Installed copies see the update within a day.
 
