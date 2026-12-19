@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/PRs-welcome-ff7aa8" alt="Pull requests welcome">
 </p>
 
-<p align="center"><img src="assets/screenshot.jpg" width="820" alt="Tabscape: a large clock sitting behind rolling hills at dusk, with a search bar and a small dock of apps below"></p>
+<p align="center"><img src="assets/screenshot-work-mode.jpg" width="820" alt="Tabscape in Work mode: a large clock over a snowy mountain at night, with focus timer, coding contests, GitHub contributions, calendar and to-do widgets, a search bar and an app dock"></p>
 
 <p align="center">
   <a href="https://github.com/Harshit-Maurya838/Tabscape/releases/latest/download/Tabscape.zip"><img src="https://img.shields.io/badge/Download-Tabscape-7a86ff?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Download Tabscape"></a>
