@@ -5,6 +5,7 @@ import * as store from './store.js';
 import { openNotes, listNotes, titleOf, snippetOf, when, NOTES_LOGO } from './notes.js';
 import { fetchForecast, searchCities, currentPosition, iconSvg, iconColor, skyOf, describe, kindOf } from './weather.js';
 import { fmtTime as fmtClock } from './timefmt.js';
+import { heatDays, streak as contribStreak, dayKey as localDay } from './heat.js';
 
 // Notes widgets redraw when notes change (here or in another tab).
 const notesWidgets = new Set();
@@ -19,6 +20,7 @@ const I = {
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></svg>',
   agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M12 13v4M10 15h4"/></svg>',
   gh: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="4" height="4" rx="1.2" opacity=".35"/><rect x="10" y="4" width="4" height="4" rx="1.2"/><rect x="17" y="4" width="4" height="4" rx="1.2" opacity=".6"/><rect x="3" y="10" width="4" height="4" rx="1.2"/><rect x="10" y="10" width="4" height="4" rx="1.2" opacity=".35"/><rect x="17" y="10" width="4" height="4" rx="1.2"/><rect x="3" y="16" width="4" height="4" rx="1.2" opacity=".6"/><rect x="10" y="16" width="4" height="4" rx="1.2"/><rect x="17" y="16" width="4" height="4" rx="1.2" opacity=".35"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
   wx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="9" r="3"/><path d="M8 3.5v1.2M3.2 9H4.4M4.6 5.2l.8.8"/><path d="M7 18.5h10.2a3.6 3.6 0 0 0 .4-7.18 5.2 5.2 0 0 0-10 .9A3.1 3.1 0 0 0 7 18.5z"/></svg>',
 };
@@ -161,12 +163,72 @@ async function loadContrib(user, force = false) {
   try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* full */ }
   return data;
 }
-function contribStreak(days) {
-  let i = days.length - 1;
-  if (i >= 0 && !days[i].level) i--; // today can still be empty
-  let n = 0;
-  for (; i >= 0 && days[i].level; i--) n++;
-  return n;
+// The heatmap: as many weeks as fit across, newest on the right; one column per week, Sunday at the top.
+function drawHeat(grid, days) {
+  const h = grid.clientHeight, wd = grid.clientWidth;
+  if (!days?.length || !h || !wd) return;
+  const gap = Math.max(2, Math.round(h * 0.035));
+  const cell = (h - gap * 6) / 7;
+  const weeks = Math.max(1, Math.floor((wd + gap) / (cell + gap)));
+  const lastDow = new Date(days[days.length - 1].date + 'T00:00').getDay();
+  const shown = days.slice(-((weeks - 1) * 7 + lastDow + 1));
+  grid.style.setProperty('--cell', cell + 'px');
+  grid.style.setProperty('--gap', gap + 'px');
+  grid.style.gridTemplateColumns = `repeat(${weeks}, var(--cell))`;
+  grid.innerHTML = shown.map((x) => `<i class="l${Math.min(4, x.level)}" title="${x.date}"></i>`).join('');
+}
+
+/* ---------------- LeetCode / Codeforces streak ---------------- */
+// Public data only, no sign-in. Cached for 30 minutes per site and name.
+const CS_SITES = {
+  leetcode: {
+    name: 'LeetCode', home: 'https://leetcode.com/', profile: (u) => `https://leetcode.com/u/${encodeURIComponent(u)}/`,
+    async load(user) {
+      const r = await ctFetch('https://leetcode.com/graphql', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: 'query($u:String!){ matchedUser(username:$u){ username userCalendar{ submissionCalendar } } userContestRanking(username:$u){ rating } activeDailyCodingChallengeQuestion{ link question{ title difficulty } } }',
+          variables: { u: user },
+        }),
+      }).catch(() => { throw new Error('Couldn’t reach LeetCode.'); });
+      const d = (await r.json()).data || {};
+      if (!d.matchedUser) throw new Error('No LeetCode user with that name.');
+      // LeetCode keys its calendar by UTC midnight, in seconds.
+      const counts = {};
+      for (const [t, n] of Object.entries(JSON.parse(d.matchedUser.userCalendar?.submissionCalendar || '{}'))) counts[new Date(t * 1000).toISOString().slice(0, 10)] = n;
+      const q = d.activeDailyCodingChallengeQuestion;
+      return {
+        user: d.matchedUser.username, counts,
+        rating: d.userContestRanking?.rating ? Math.round(d.userContestRanking.rating) : null,
+        today: q && { title: q.question.title, level: q.question.difficulty, url: 'https://leetcode.com' + q.link },
+      };
+    },
+  },
+  codeforces: {
+    name: 'Codeforces', home: 'https://codeforces.com/', profile: (u) => `https://codeforces.com/profile/${encodeURIComponent(u)}`,
+    async load(user) {
+      const api = async (path) => {
+        const r = await fetch('https://codeforces.com/api/' + path, { credentials: 'omit' }).catch(() => null);
+        const j = await r?.json().catch(() => null);
+        if (j?.status === 'OK') return j.result;
+        throw new Error(/not found/i.test(j?.comment || '') ? 'No Codeforces user with that handle.' : 'Couldn’t reach Codeforces.');
+      };
+      const [info] = await api(`user.info?handles=${encodeURIComponent(user)}`);
+      const subs = await api(`user.status?handle=${encodeURIComponent(user)}&from=1&count=2000`);
+      const counts = {};
+      for (const s of subs) { const k = localDay(new Date(s.creationTimeSeconds * 1000)); counts[k] = (counts[k] || 0) + 1; }
+      return { user: info.handle, counts, rating: info.rating ?? null, rank: info.rank || '' };
+    },
+  },
+};
+async function loadCode(site, user, force = false) {
+  const key = `cs:${site}:${user.toLowerCase()}`;
+  if (!force) {
+    try { const hit = JSON.parse(localStorage.getItem(key)); if (hit && Date.now() - hit.at < GH_TTL) return hit; } catch { /* no cache */ }
+  }
+  const data = { at: Date.now(), ...(await CS_SITES[site].load(user)) };
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* full */ }
+  return data;
 }
 
 /* ---------------- coding contests ---------------- */
@@ -825,23 +887,7 @@ export const extraWidgets = {
       user.hidden = d.showUser === false;
       body.querySelector('.gh-streak').hidden = d.showStreak === false;
       let data = null;
-      // As many weeks as fit across, newest on the right; one column per week, Sunday at the top.
-      function draw() {
-        if (!data) return;
-        const h = grid.clientHeight, wd = grid.clientWidth;
-        if (!h || !wd) return;
-        const gap = Math.max(2, Math.round(h * 0.035));
-        const cell = (h - gap * 6) / 7;
-        const weeks = Math.max(1, Math.floor((wd + gap) / (cell + gap)));
-        const last = data.days[data.days.length - 1];
-        const lastDow = new Date(last.date + 'T00:00').getDay();
-        const n = (weeks - 1) * 7 + lastDow + 1;
-        const shown = data.days.slice(-n);
-        grid.style.setProperty('--cell', cell + 'px');
-        grid.style.setProperty('--gap', gap + 'px');
-        grid.style.gridTemplateColumns = `repeat(${weeks}, var(--cell))`;
-        grid.innerHTML = shown.map((x) => `<i class="l${Math.min(4, x.level)}" title="${x.date}"></i>`).join('');
-      }
+      const draw = () => drawHeat(grid, data?.days);
       function paint() {
         body.querySelector('.gh-total').textContent = data.total.toLocaleString();
         body.querySelector('.gh-streak b').textContent = contribStreak(data.days);
@@ -904,6 +950,102 @@ export const extraWidgets = {
         actions: [
           { label: 'Refresh now', disabled: () => !w.data.user, run: () => { w._force = true; } },
           { label: 'Open profile', disabled: () => !w.data.user, run: () => { open(`https://github.com/${encodeURIComponent(w.data.user)}`, '_blank', 'noopener'); } },
+        ],
+      },
+    ],
+  },
+
+  codestreak: {
+    name: 'Coding streak',
+    description: 'Your LeetCode or Codeforces activity, streak and rating. LeetCode also shows today’s problem.',
+    icon: I.code,
+    hideName: true,
+    theme: {}, // its own look ("Default"): white, like GitHub contributions
+    size: '4x2',
+    sizes: ['4x2'],
+    create: () => ({ site: 'leetcode' }),
+    mount(body, w, api) {
+      const d = w.data, site = CS_SITES[d.site] || CS_SITES.leetcode;
+      if (!d.user) {
+        body.innerHTML = `<div class="gh-setup"><span class="gh-logo">${I.code}</span><p>Your LeetCode or Codeforces streak, right on your new tab.</p><button type="button">Connect</button></div>`;
+        body.querySelector('button').addEventListener('click', () => api.connect?.());
+        return;
+      }
+      body.innerHTML = `<div class="gh"><div class="gh-head"><b class="gh-total">–</b><span class="cs-what"></span></div><div class="gh-grid" aria-hidden="true"></div><div class="gh-foot"><a class="gh-user cs-left" target="_blank" rel="noreferrer"></a><span class="gh-streak"><b>–</b> day streak</span></div></div>`;
+      const grid = body.querySelector('.gh-grid'), left = body.querySelector('.cs-left');
+      let days = null;
+      const draw = () => drawHeat(grid, days);
+      new ResizeObserver(draw).observe(grid);
+      const force = !!w._force; delete w._force;
+      loadCode(d.site in CS_SITES ? d.site : 'leetcode', d.user, force).then((got) => {
+        if (!body.isConnected) return;
+        days = heatDays(got.counts);
+        body.querySelector('.gh-total').textContent = got.rating ?? 'Unrated';
+        body.querySelector('.cs-what').textContent = (got.rating != null ? (got.rank ? `${got.rank} · ` : 'rating · ') : 'on ') + site.name;
+        body.querySelector('.gh-streak b').textContent = contribStreak(days);
+        if (got.today) {
+          left.textContent = 'Today: ' + got.today.title;
+          left.title = got.today.level || '';
+          left.href = got.today.url;
+        } else {
+          left.textContent = '@' + got.user;
+          left.href = site.profile(got.user);
+        }
+        draw();
+      }).catch((e) => {
+        if (!body.isConnected) return;
+        body.innerHTML = `<div class="gh-setup"><p></p><button type="button">Check username</button></div>`;
+        body.querySelector('p').textContent = e.message;
+        body.querySelector('button').addEventListener('click', () => api.connect?.());
+      });
+    },
+    connect: {
+      title: 'Connect LeetCode or Codeforces',
+      render(box, w, { done, close }) {
+        const d = w.data;
+        box.innerHTML = `
+          <ol class="wcn-steps">
+            <li>Pick the site and type your username (on Codeforces, your handle).</li>
+            <li>Press Show. No sign-in needed: it reads your public profile.</li>
+          </ol>
+          <select class="w-input wcn-input" aria-label="Site"><option value="leetcode">LeetCode</option><option value="codeforces">Codeforces</option></select>
+          <input class="w-input wcn-input" type="text" placeholder="username" aria-label="Username" spellcheck="false" autocapitalize="off">
+          <p class="wcn-hint">The heatmap counts every submission, like the calendar on your profile.</p>
+          <div class="wcn-actions">
+            ${d.user ? '<button type="button" class="btn danger-ghost wcn-off">Disconnect</button>' : ''}
+            <span></span>
+            <button type="button" class="btn ghost wcn-cancel">Cancel</button>
+            <button type="button" class="btn primary wcn-go">Show</button>
+          </div>`;
+        const sel = box.querySelector('select'), input = box.querySelector('input'), hint = box.querySelector('.wcn-hint'), go = box.querySelector('.wcn-go');
+        sel.value = d.site in CS_SITES ? d.site : 'leetcode';
+        input.value = d.user || '';
+        setTimeout(() => input.focus(), 50);
+        const submit = async () => {
+          // Take a pasted profile link too: the last part of the path is the name.
+          const name = input.value.trim().replace(/^@/, '').replace(/^https?:\/\/[^/]+\/(?:u\/|profile\/)?/i, '').split(/[/?#]/)[0];
+          if (!/^[\w.-]{1,40}$/.test(name)) { hint.textContent = 'That doesn’t look like a username.'; hint.classList.add('err'); return; }
+          go.disabled = true; go.textContent = 'Checking…';
+          try { await loadCode(sel.value, name, true); } catch (e) {
+            go.disabled = false; go.textContent = 'Show';
+            hint.textContent = e.message; hint.classList.add('err');
+            return;
+          }
+          d.site = sel.value;
+          d.user = name;
+          done();
+        };
+        go.addEventListener('click', submit);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+        box.querySelector('.wcn-cancel').addEventListener('click', close);
+        box.querySelector('.wcn-off')?.addEventListener('click', () => { delete d.user; done(); });
+      },
+    },
+    settings: (w) => [
+      {
+        actions: [
+          { label: 'Refresh now', disabled: () => !w.data.user, run: () => { w._force = true; } },
+          { label: 'Open profile', disabled: () => !w.data.user, run: () => { open((CS_SITES[w.data.site] || CS_SITES.leetcode).profile(w.data.user), '_blank', 'noopener'); } },
         ],
       },
     ],

@@ -1571,6 +1571,7 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
 }
 .w-input:focus { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.09); }
 .w-input::placeholder { color: rgba(255,255,255,.45); }
+.w-input option { color: #111; background: #fff; }
 .w-menu .w-menu-btn { padding: 9px 0; border-radius: 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 14px; font-weight: 550; color: rgba(255,255,255,.95); }
 .w-menu .w-menu-btn:hover, .w-menu .w-menu-btn:focus-visible { background: none; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .w-menu .w-menu-btn.danger { color: #ff8f86; }
@@ -2169,6 +2170,7 @@ dialog.w-connect::backdrop { background: rgba(0, 8, 10, .3); }
 .wcn-x:hover { color: #fff; background: rgba(255,255,255,.14); }
 .wcn-x svg { width: 12px; height: 12px; }
 .wcn-body { padding: 8px 20px 20px; }
+.wcn-input + .wcn-input { margin-top: 8px; }
 .wcn-steps { margin: 4px 0 14px; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 8px; }
 .wcn-steps li { counter-increment: s; position: relative; padding-left: 30px; color: rgba(255,255,255,.82); font-size: 13.5px; line-height: 1.5; }
 .wcn-steps li::before {
@@ -2290,18 +2292,18 @@ dialog.w-connect::backdrop { background: rgba(0, 8, 10, .3); }
 .type-pinterest.theme-own .pn-grid.loading .pn-pin { background: rgba(0,0,0,.06); }
 
 /* ============================ GitHub contributions ============================ */
-.widget.type-github .w-body { padding: 0; }
-.type-github {
+.widget.type-github .w-body, .widget.type-codestreak .w-body { padding: 0; }
+.type-github, .type-codestreak {
   --gh-text: #fff; --gh-muted: rgba(255,255,255,.5); --gh-accent: #39d353;
   --gh-0: rgba(255,255,255,.07); --gh-1: #0e4429; --gh-2: #006d32; --gh-3: #26a641; --gh-4: #39d353;
 }
-.widget.type-github.theme-own {
+.widget.type-github.theme-own, .widget.type-codestreak.theme-own {
   background: #fff; border-color: rgba(0,0,0,.05); box-shadow: 0 14px 36px rgba(0,0,0,.22);
   --gh-text: #1f2328; --gh-muted: #656d76; --gh-accent: #1a7f37;
   --gh-0: #ebedf0; --gh-1: #9be9a8; --gh-2: #40c463; --gh-3: #30a14e; --gh-4: #216e39;
 }
-.type-github.theme-own .w-move, .type-github.theme-own .w-close { color: rgba(0,0,0,.35); }
-.type-github.theme-own .w-move:hover, .type-github.theme-own .w-close:hover { color: #1f2328; }
+.type-github.theme-own .w-move, .type-github.theme-own .w-close, .type-codestreak.theme-own .w-move, .type-codestreak.theme-own .w-close { color: rgba(0,0,0,.35); }
+.type-github.theme-own .w-move:hover, .type-github.theme-own .w-close:hover, .type-codestreak.theme-own .w-move:hover, .type-codestreak.theme-own .w-close:hover { color: #1f2328; }
 .gh { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 16px; color: var(--gh-text); font-family: Inter, system-ui, sans-serif; }
 .gh-head { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; }
 .gh-total { font-size: 17px; font-weight: 700; color: var(--gh-accent); }
@@ -2312,6 +2314,7 @@ dialog.w-connect::backdrop { background: rgba(0, 8, 10, .3); }
 .gh-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; color: var(--gh-muted); }
 .gh-user { color: inherit; text-decoration: none; }
 .gh-user:hover { color: var(--gh-text); }
+.cs-left { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gh-streak { margin-left: auto; }
 .gh-streak b { color: var(--gh-accent); font-weight: 700; }
 .gh-setup { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px; text-align: center; color: var(--gh-muted); font-size: 13px; }
@@ -2319,7 +2322,7 @@ dialog.w-connect::backdrop { background: rgba(0, 8, 10, .3); }
 .gh-logo { width: 30px; height: 30px; color: var(--gh-3); }
 .gh-logo svg { width: 100%; height: 100%; }
 .gh-setup button { border: 0; cursor: pointer; border-radius: 999px; padding: 8px 16px; background: var(--gh-text); color: #fff; font: 600 13px Inter, system-ui, sans-serif; transition: transform .3s cubic-bezier(.3, 1.4, .45, 1); }
-.type-github:not(.theme-own) .gh-setup button { color: #0d1214; }
+.type-github:not(.theme-own) .gh-setup button, .type-codestreak:not(.theme-own) .gh-setup button { color: #0d1214; }
 .gh-setup button:hover { transform: scale(1.04); }
 
 /* ============================ Weather widget ============================ */
