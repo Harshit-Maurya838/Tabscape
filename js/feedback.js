@@ -1,11 +1,12 @@
 // "Report a problem" button (bottom right): a short form that emails the developer.
-// No GitHub account needed. Sent through FormSubmit, which forwards it as an email.
+// No GitHub account needed. Sent through Web3Forms, which forwards it as an email.
+// (FormSubmit refuses pages that aren't on a website, like this extension page.)
 import { ensureStyle } from './ui-dialog.js';
 import { currentVersion } from './updates.js';
 
 const TO = 'harshitworksdev@gmail.com';
-// shortcut: the address is visible in the source; swap it for FormSubmit's alias once activated.
-const ENDPOINT = `https://formsubmit.co/ajax/${TO}`;
+// Web3Forms key for TO (free, from web3forms.com). It only lets people send to that inbox, so it's fine in the source.
+const ACCESS_KEY = '09f3f25c-4d96-4894-91b2-bab65fcff8b5';
 
 const CSS = `
 .fb-btn {
@@ -87,30 +88,30 @@ function openForm() {
     status.textContent = 'Sending…';
     const version = await currentVersion().catch(() => '');
     const body = {
-      _subject: `Tabscape ${kind.toLowerCase()}`,
-      _template: 'box',
-      _captcha: 'false',
+      access_key: ACCESS_KEY,
+      subject: `Tabscape ${kind.toLowerCase()}`,
+      from_name: 'Tabscape feedback',
       type: kind,
       message,
-      email: form.email.value.trim() || 'not given',
+      ...(form.email.value.trim() && { email: form.email.value.trim() }), // Web3Forms makes it the reply-to
       version: version || 'unknown',
       browser: navigator.userAgent,
     };
     try {
-      const r = await fetch(ENDPOINT, {
+      const r = await fetch('https://api.web3forms.com/submit', {
         method: 'POST', credentials: 'omit',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(body),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
+      if (!r.ok || !j.success) throw new Error(j.message || r.status);
       status.textContent = 'Sent. Thank you!';
       setTimeout(() => d.open && d.close(), 1400);
     } catch {
       // Fallback: their own mail app, with the message filled in.
       status.className = 'fb-status bad';
       status.innerHTML = 'Couldn’t send it. <a href="" target="_blank" rel="noreferrer" style="color:inherit">Send it by email instead</a>.';
-      status.querySelector('a').href = `mailto:${TO}?subject=${encodeURIComponent(body._subject)}&body=${encodeURIComponent(`${message}\n\nVersion: ${body.version}`)}`;
+      status.querySelector('a').href = `mailto:${TO}?subject=${encodeURIComponent(body.subject)}&body=${encodeURIComponent(`${message}\n\nVersion: ${body.version}`)}`;
       send.disabled = false;
     }
   });
