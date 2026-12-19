@@ -2841,6 +2841,27 @@ async function sayUpdated() {
   setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, 5000);
 }
 
+// Chrome adds its own footer under an extension's new tab page; only the user can switch it off. Say how, once.
+async function tipFooter() {
+  if (!navigator.userAgentData?.brands?.some((b) => b.brand === 'Google Chrome')) return; // the footer is Chrome-only
+  if ($('.upd-note') || (await store.get('tip:footer'))['tip:footer']) return; // another notice is up: try next tab
+  const el = document.createElement('div');
+  el.className = 'upd-note';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `
+    <div class="upd-top">
+      <img class="upd-logo" src="assets/icon48.png" alt="">
+      <div class="upd-titles"><span class="upd-kicker">Tip</span><b class="upd-title">Hide Chrome’s footer</b></div>
+      <button type="button" class="upd-x" aria-label="Dismiss" title="Dismiss">${X_ICON}</button>
+    </div>
+    <p class="upd-sub">Click <b>Customize Chrome</b> at the bottom right, then turn off <b>Show footer on New Tab page</b>.</p>
+    <div class="upd-btns"><button type="button" class="upd-btn primary">Got it</button></div>`;
+  const close = () => { store.set({ 'tip:footer': 1 }); el.classList.remove('in'); setTimeout(() => el.remove(), 400); };
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', close));
+  document.body.append(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+}
+
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
@@ -2870,6 +2891,7 @@ async function boot() {
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   setTimeout(() => showUpdate(), 1500); // after the page has settled
   setTimeout(() => sayUpdated(), 900);
+  setTimeout(() => tipFooter(), 2500); // after the update notices, so they never stack
 
   setTimeout(() => { booted = true; }, 600);
   // Notes opens from its tile, search or a folder via #notes.
