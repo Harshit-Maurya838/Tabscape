@@ -250,6 +250,19 @@ const MODES = [
 ];
 const modeMeta = (id) => MODES.find((m) => m.id === id);
 const MAX_MODES = 5;
+// Ready-made extra modes, offered next to "Add a mode".
+const MODE_PRESETS = [
+  {
+    name: 'Student',
+    apps: [['Classroom', 'https://classroom.google.com/'], ['Drive', 'https://drive.google.com/'], ['YouTube', 'https://www.youtube.com/'], ['Wikipedia', 'https://www.wikipedia.org/']],
+    widgets: ['todo', 'pomodoro', 'calendar', 'notes'],
+  },
+  {
+    name: 'Developer',
+    apps: [['GitHub', 'https://github.com/'], ['Stack Overflow', 'https://stackoverflow.com/'], ['MDN', 'https://developer.mozilla.org/'], ['LeetCode', 'https://leetcode.com/']],
+    widgets: ['github', 'codestreak', 'contests', 'todo'],
+  },
+];
 const EXTRA_MODE_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>';
 
 function freshState() {
@@ -1479,6 +1492,7 @@ const SETTINGS = [
         hint: () => (state.settings.clock24 ? 'Like 15:45, here and in widgets and weather' : 'Off: 12-hour, like 3:45 pm, everywhere'),
         onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); },
       },
+
       {
         type: 'toggle', label: 'Show date', advanced: true, hint: 'The day and date above the time',
         get: () => state.settings.showDate !== false, set: (v) => { state.settings.showDate = v; save(); }, onChange: () => applyTypeStyle(),
@@ -1920,7 +1934,29 @@ function renderModeList() {
     save(); renderProfiles(); settingsUI.refresh();
     box.querySelector('.mode-row:last-of-type input')?.select();
   });
-  box.append(add);
+  const row = document.createElement('div');
+  row.className = 'mode-row';
+  row.append(add);
+  for (const pre of MODE_PRESETS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm ghost'; b.textContent = `Add ${pre.name} mode`; b.disabled = full;
+    b.addEventListener('click', () => addPresetMode(pre));
+    row.append(b);
+  }
+  box.append(row);
+}
+
+// A preset mode opens straight away, so its widgets are placed by the same code as + → Widgets.
+async function addPresetMode(pre) {
+  if (state.profiles.length >= MAX_MODES) return;
+  const id = 'm_' + uid();
+  state.profiles.push({ id, name: pre.name, apps: pre.apps.map(([name, url]) => ({ id: uid(), name, url, icon: null })), wallpaper: 'builtin', widgets: [] });
+  if (state.settings.splitModes) state.modeSettings[id] = { ...state.settings };
+  save(); renderProfiles(); closeSettings();
+  await switchMode(id);
+  if (state.activeProfile !== id) return;
+  if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); }
+  for (const t of pre.widgets) widgets.add(t);
 }
 
 /* ============================ wallpaper ============================ */

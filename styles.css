@@ -1220,7 +1220,7 @@ dialog.add-sheet .as-own-row input[type=text]::placeholder { color: rgba(255,255
 
 /* extra modes list in settings */
 dialog.settings .mode-list { display: grid; gap: 6px; }
-dialog.settings .mode-row { display: flex; gap: 6px; align-items: center; }
+dialog.settings .mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 dialog.settings .mode-row .s-input { flex: 1; }
 
 .widget-layer { transition: opacity .22s var(--ease), filter .22s var(--ease); }
