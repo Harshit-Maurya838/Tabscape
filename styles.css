@@ -1193,6 +1193,13 @@ dialog.add-sheet .as-own-row input[type=text]::placeholder { color: rgba(255,255
 }
 .widget-card:hover { background: rgba(255,255,255,.1); transform: translateY(-2px); }
 .widget-card:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: -2px; }
+.widget-card .wc-icon {
+  width: 38px; height: 38px; flex: none; display: grid; place-items: center; margin-bottom: 2px;
+  border-radius: 11px; background: rgba(255,255,255,.1); color: #fff;
+}
+.widget-card .wc-icon > * { width: 21px; height: 21px; }
+.widget-card .wc-icon img { object-fit: contain; border-radius: 5px; }
+.widget-card:hover .wc-icon { background: rgba(255,255,255,.16); }
 .widget-card .wc-name { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -.02em; line-height: 1.2; }
 .widget-card .wc-desc {
   font-size: 13px; line-height: 1.4; color: rgba(255,255,255,.55);

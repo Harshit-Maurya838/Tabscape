@@ -1389,7 +1389,7 @@ function renderWidgetCards() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'widget-card';
-    card.innerHTML = '<span class="wc-name"></span><span class="wc-desc"></span>';
+    card.innerHTML = `${t.icon ? `<span class="wc-icon" aria-hidden="true">${t.icon}</span>` : ''}<span class="wc-name"></span><span class="wc-desc"></span>`; // icons are our own static markup
     card.querySelector('.wc-name').textContent = t.name;
     card.querySelector('.wc-desc').textContent = t.description;
     card.addEventListener('click', async () => {
