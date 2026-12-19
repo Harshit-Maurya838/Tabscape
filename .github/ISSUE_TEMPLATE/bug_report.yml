@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Tabscape doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. "Manifest file is missing" when installing? See [Troubleshooting](https://github.com/Harshit-Maurya838/Tabscape#troubleshooting) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a new tab
+        2. Add the Pomodoro widget
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tabscape version
+      description: Settings → About, or the version on chrome://extensions.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 131 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or errors
+      description: A screenshot or clip helps a lot. Errors from chrome://extensions → Tabscape → Errors are welcome too. Please hide any tokens or email addresses.

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Installing or updating help
+    url: https://github.com/Harshit-Maurya838/Tabscape#install-in-chrome
+    about: Step-by-step install, "Manifest file is missing", and how updates work.

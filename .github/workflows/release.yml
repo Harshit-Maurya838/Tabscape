@@ -1,0 +1,38 @@
+# Push a tag like v1.1.0 to publish a release. The tag must match "version" in manifest.json.
+# Builds Tabscape.zip (the name js/updates.js installs from) with a Tabscape/ folder inside;
+# files marked export-ignore in .gitattributes (tests/, .github/) are left out.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test tests/*.mjs
+      - name: Check the tag matches manifest.json
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match manifest.json version $VERSION. Tag v$VERSION instead."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Build Tabscape.zip
+        run: |
+          git archive --format=zip --prefix=Tabscape/ -o Tabscape.zip "$GITHUB_REF_NAME"
+          unzip -l Tabscape.zip | grep -q 'Tabscape/manifest.json'
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Tabscape.zip --title "Tabscape $VERSION" --generate-notes --verify-tag

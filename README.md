@@ -208,7 +208,7 @@ Tabscape is open source, and contributions of every size are welcome: a bug repo
 4. **Make your change**, then reload the extension and check it in a new tab.
 5. **Open a pull request** describing what you changed and why. Screenshots or a short clip help a lot for anything visual.
 
-A few things that keep the project feeling like itself:
+The full guide, with where things live, how to add a widget and how releases work, is in [CONTRIBUTING.md](.github/CONTRIBUTING.md). A few things that keep the project feeling like itself:
 
 - **Keep it calm.** New things should be quiet by default and stay out of the way until needed.
 - **Keep it private.** No tracking, no accounts, no sending data to servers unless the user connects a service themselves.

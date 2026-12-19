@@ -1,0 +1,34 @@
+name: Feature idea
+description: Suggest a widget, wallpaper, shortcut or other improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it help you do?
+      description: The problem or moment it's for, e.g. "I keep forgetting when the next contest starts."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How you picture it working. Sketches and screenshots of similar things are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Does it fit Tabscape?
+      description: Tabscape stays calm, private and light. It's fine if you're not sure.
+      options:
+        - label: It can stay quiet and out of the way until it's needed
+        - label: It works without an account or a server, or only with a service the person connects themselves
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes, I'd like to open a pull request"
+        - Maybe, with some pointers
+        - No, just suggesting it
