@@ -20,6 +20,36 @@ export const ENGINES = [
   { id: 'reddit', ph: 'Search Reddit or open an app', name: 'Reddit', host: 'reddit.com', url: (q) => `https://www.reddit.com/search/?q=${q}` },
 ];
 
+// Shortcuts: "!so react hooks" searches Stack Overflow, whatever the chosen service.
+// url gets the raw text (q) and decides itself how to encode it.
+const enc = encodeURIComponent;
+export const BANGS = {
+  so: { name: 'Stack Overflow', url: (q) => `https://stackoverflow.com/search?q=${enc(q)}` },
+  mdn: { name: 'MDN', url: (q) => `https://developer.mozilla.org/en-US/search?q=${enc(q)}` },
+  gh: { name: 'GitHub', url: (q) => `https://github.com/search?q=${enc(q)}&type=repositories` },
+  cf: { // "1520A" opens that problem
+    name: 'Codeforces',
+    url: (q) => { const m = q.match(/^(\d+)\s*([a-z]\d?)$/i); return m ? `https://codeforces.com/problemset/problem/${m[1]}/${m[2].toUpperCase()}` : `https://www.google.com/search?q=${enc('site:codeforces.com ' + q)}`; },
+  },
+  lc: { // "two-sum" opens that problem, anything else searches the problem list
+    name: 'LeetCode',
+    url: (q) => (/^[a-z\d]+(-[a-z\d]+)+$/.test(q) ? `https://leetcode.com/problems/${q}/` : `https://leetcode.com/problemset/?search=${enc(q)}`),
+  },
+  gfg: { name: 'GeeksforGeeks', url: (q) => `https://www.geeksforgeeks.org/search/?gq=${enc(q)}` },
+  cpp: { name: 'cppreference', url: (q) => `https://en.cppreference.com/mwiki/index.php?search=${enc(q)}` },
+  py: { name: 'Python docs', url: (q) => `https://docs.python.org/3/search.html?q=${enc(q)}` },
+  java: { name: 'Java docs', url: (q) => `https://www.google.com/search?q=${enc('site:docs.oracle.com/en/java ' + q)}` },
+  npm: { name: 'npm', url: (q) => `https://www.npmjs.com/search?q=${enc(q)}` },
+  yt: { name: 'YouTube', url: (q) => `https://www.youtube.com/results?search_query=${enc(q)}` },
+  w: { name: 'Wikipedia', url: (q) => `https://en.wikipedia.org/w/index.php?search=${enc(q)}` },
+};
+/** "!so react hooks" → { bang, q: 'react hooks' }, or null when it isn't a known shortcut. */
+export function parseBang(text) {
+  const m = text.trim().match(/^!(\w+)\s+(.+)$/);
+  const bang = m && BANGS[m[1].toLowerCase()];
+  return bang ? { bang, q: m[2].trim() } : null;
+}
+
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>',
   chev: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7 10l5 5 5-5"/></svg>',
@@ -135,7 +165,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function update() {
     const q = input.value.trim().toLowerCase();
     const key = q;
-    matches = q && getOptions().apps !== false ? getApps()
+    matches = q && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))
       .filter((x) => x.s > 0)
       .sort((x, y) => y.s - x.s)
@@ -175,6 +205,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const e = engine();
     if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }
     root.classList.add('has-hint');
+    const b = parseBang(q);
+    if (b) { hint.innerHTML = 'Press <kbd>Enter</kbd> to search <b></b>'; hint.querySelector('b').textContent = b.bang.name; return; }
     const app = matches[sel];
     hint.innerHTML = app
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
@@ -189,6 +221,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   async function search() {
     const q = input.value.trim();
     if (!q) return;
+    const b = parseBang(q);
+    if (b) return go(b.bang.url(b.q));
     const e = engine();
     if (e.copy) { try { await navigator.clipboard.writeText(q); } catch { /* no clipboard */ } }
     go(e.url(encodeURIComponent(q)));

@@ -18,6 +18,7 @@ const I = {
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></svg>',
   agenda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M12 13v4M10 15h4"/></svg>',
   gh: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="4" height="4" rx="1.2" opacity=".35"/><rect x="10" y="4" width="4" height="4" rx="1.2"/><rect x="17" y="4" width="4" height="4" rx="1.2" opacity=".6"/><rect x="3" y="10" width="4" height="4" rx="1.2"/><rect x="10" y="10" width="4" height="4" rx="1.2" opacity=".35"/><rect x="17" y="10" width="4" height="4" rx="1.2"/><rect x="3" y="16" width="4" height="4" rx="1.2" opacity=".6"/><rect x="10" y="16" width="4" height="4" rx="1.2"/><rect x="17" y="16" width="4" height="4" rx="1.2" opacity=".35"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
   wx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="9" r="3"/><path d="M8 3.5v1.2M3.2 9H4.4M4.6 5.2l.8.8"/><path d="M7 18.5h10.2a3.6 3.6 0 0 0 .4-7.18 5.2 5.2 0 0 0-10 .9A3.1 3.1 0 0 0 7 18.5z"/></svg>',
 };
 
@@ -51,6 +52,16 @@ function pomoEnsure(d) {
 const pomoSkip = new Map(); // widget id -> skip(), for the settings' Skip button
 const pomoLen = (d, phase) => (phase === 'focus' ? d.focus : phase === 'long' ? d.long : d.short) * 60;
 const phaseName = (p) => (p === 'focus' ? 'Focus' : p === 'long' ? 'Long break' : 'Break');
+// Focus blocking: js/background.js redirects these sites to blocked.html while a focus session runs.
+const BLOCK_SITES = 'youtube.com, instagram.com, reddit.com, x.com, facebook.com, netflix.com';
+const siteList = (text) => [...new Set(String(text ?? BLOCK_SITES).split(/[\s,]+/)
+  .map((h) => h.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0])
+  .filter((h) => /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(h)))];
+function pomoBlock(d) {
+  const run = d.run;
+  const on = d.block && run?.running && run.phase === 'focus';
+  store.set({ focusBlock: { until: on ? run.endsAt : 0, sites: siteList(d.blockSites), task: d.task || '' } }).catch(() => {});
+}
 
 /* ---------------- calendar feed ---------------- */
 
@@ -157,6 +168,80 @@ function contribStreak(days) {
   return n;
 }
 
+/* ---------------- coding contests ---------------- */
+// Upcoming contests from each site's public data (no sign-in). One site failing never hides the
+// others. Cached for an hour (10 minutes when a site failed) so new tabs don't ask again.
+const CT_SITES = {
+  codeforces: {
+    name: 'Codeforces', short: 'CF', hue: 212,
+    async load() {
+      const j = await (await ctFetch('https://codeforces.com/api/contest.list?gym=false')).json();
+      return j.result.filter((c) => c.phase === 'BEFORE' || c.phase === 'CODING')
+        .map((c) => ({ name: c.name, start: c.startTimeSeconds * 1000, len: c.durationSeconds * 1000, url: `https://codeforces.com/contests/${c.id}` }));
+    },
+  },
+  leetcode: {
+    name: 'LeetCode', short: 'LC', hue: 36,
+    async load() {
+      const r = await ctFetch('https://leetcode.com/graphql', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: '{ upcomingContests { title titleSlug startTime duration } }' }),
+      });
+      return (await r.json()).data.upcomingContests
+        .map((c) => ({ name: c.title, start: c.startTime * 1000, len: c.duration * 1000, url: `https://leetcode.com/contest/${c.titleSlug}/` }));
+    },
+  },
+  codechef: {
+    name: 'CodeChef', short: 'CC', hue: 25,
+    async load() {
+      const j = await (await ctFetch('https://www.codechef.com/api/list/contests/all?sort_by=START&sorting_order=asc&offset=0&mode=all')).json();
+      return [...(j.present_contests || []), ...(j.future_contests || [])]
+        .map((c) => ({ name: c.contest_name, start: Date.parse(c.contest_start_date_iso), len: (+c.contest_duration || 0) * 60000, url: `https://www.codechef.com/${c.contest_code}` }));
+    },
+  },
+  atcoder: {
+    name: 'AtCoder', short: 'AC', hue: 0,
+    async load() {
+      // No API: read the contests page. Times look like "2026-12-20 21:00:00+0900", lengths "01:40".
+      const doc = new DOMParser().parseFromString(await (await ctFetch('https://atcoder.jp/contests/')).text(), 'text/html');
+      return [...doc.querySelectorAll('#contest-table-action tbody tr, #contest-table-upcoming tbody tr')].map((tr) => {
+        const t = tr.querySelector('time')?.textContent.trim().replace(' ', 'T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2');
+        const a = tr.querySelector('a[href^="/contests/"]');
+        const [h, m] = (tr.children[2]?.textContent.trim() || '0:0').split(':').map(Number);
+        return a && { name: a.textContent.trim(), start: Date.parse(t), len: ((h || 0) * 60 + (m || 0)) * 60000, url: `https://atcoder.jp${a.getAttribute('href')}` };
+      }).filter(Boolean);
+    },
+  },
+};
+async function ctFetch(url, opts) {
+  const r = await fetch(url, { credentials: 'omit', ...opts });
+  if (!r.ok) throw new Error(url);
+  return r;
+}
+async function loadContests(force = false) {
+  const KEY = 'ct:all';
+  if (!force) {
+    try { const hit = JSON.parse(localStorage.getItem(KEY)); if (hit && Date.now() - hit.at < (hit.failed.length ? 10 : 60) * 60000) return hit; } catch { /* no cache */ }
+  }
+  const ids = Object.keys(CT_SITES);
+  const got = await Promise.allSettled(ids.map((id) => CT_SITES[id].load()));
+  const failed = ids.filter((_, i) => got[i].status === 'rejected');
+  if (failed.length === ids.length) throw new Error('Couldn’t reach the contest sites.');
+  const list = got.flatMap((g, i) => (g.status === 'fulfilled' ? g.value.map((c) => ({ ...c, site: ids[i] })) : []))
+    .filter((c) => c.name && Number.isFinite(c.start)).sort((a, b) => a.start - b.start);
+  const data = { at: Date.now(), list, failed };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* full */ }
+  return data;
+}
+/** "in 2d 5h", "in 3h 20m", "in 12m", "Live · 40m left" */
+function ctWhen(c, now = Date.now()) {
+  const span = (ms) => {
+    const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60), dd = Math.floor(h / 24);
+    return dd ? `${dd}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+  };
+  return c.start <= now ? `Live · ${span(c.start + c.len - now)} left` : `in ${span(c.start - now)}`;
+}
+
 const wxCache = new Map();
 
 export const extraWidgets = {
@@ -247,16 +332,18 @@ export const extraWidgets = {
         run.running = false;
         if (run.phase === 'focus' ? d.autoFocus : d.autoBreak) start();
         api.save();
+        if (d.block) pomoBlock(d);
         paint();
       }
       function start() {
         run.endsAt = Date.now() + run.left * 1000;
         run.running = true;
         api.save();
+        if (d.block) pomoBlock(d);
         paint();
       }
       go.addEventListener('click', () => {
-        if (run.running) { run.left = left(); run.running = false; api.save(); paint(); }
+        if (run.running) { run.left = left(); run.running = false; api.save(); if (d.block) pomoBlock(d); paint(); }
         else start();
       });
       $('.pm-skip').addEventListener('click', finish);
@@ -292,10 +379,15 @@ export const extraWidgets = {
         { label: 'Daily goal', stepper: { min: 0, max: 16, step: 1, unit: 'sessions', zero: 'Off' }, get: () => d.goal ?? 8, set: (v) => { d.goal = v; } },
         { label: 'Start breaks on their own', get: () => !!d.autoBreak, set: (v) => { d.autoBreak = v; } },
         { label: 'Start focus on its own', hint: 'After a break ends', get: () => !!d.autoFocus, set: (v) => { d.autoFocus = v; } },
+        { label: 'Block distracting sites', hint: 'Only during focus sessions, not breaks', get: () => !!d.block, set: (v) => { d.block = v; pomoBlock(d); } },
+        {
+          label: 'Sites to block', text: true, max: 400, placeholder: 'youtube.com, reddit.com',
+          get: () => d.blockSites ?? BLOCK_SITES, set: (v) => { d.blockSites = v; if (d.block) pomoBlock(d); },
+        },
         {
           actions: [
             { label: 'Skip', run: () => { pomoSkip.get(w.id)?.(); } },
-            { label: 'Reset', title: 'Back to the start of a focus session', run: () => { d.run = { phase: 'focus', left: (d.focus || 25) * 60, running: false }; d.round = 0; } },
+            { label: 'Reset', title: 'Back to the start of a focus session', run: () => { d.run = { phase: 'focus', left: (d.focus || 25) * 60, running: false }; d.round = 0; if (d.block) pomoBlock(d); } },
             { label: 'Clear', title: 'Clear today’s session count', disabled: () => !d.today, run: () => { d.today = 0; } },
           ],
         },
@@ -813,6 +905,66 @@ export const extraWidgets = {
           { label: 'Open profile', disabled: () => !w.data.user, run: () => { open(`https://github.com/${encodeURIComponent(w.data.user)}`, '_blank', 'noopener'); } },
         ],
       },
+    ],
+  },
+
+  contests: {
+    name: 'Coding contests',
+    description: 'Upcoming contests on Codeforces, LeetCode, CodeChef and AtCoder, with a countdown.',
+    icon: I.trophy,
+    size: '4x2',
+    sizes: ['2x4', '4x2', '4x4'],
+    create: () => ({ off: [] }),
+    mount(body, w) {
+      const d = w.data;
+      body.innerHTML = '<div class="ct"><div class="ct-list"><div class="ct-note">Loading contests…</div></div></div>';
+      const list = body.querySelector('.ct-list');
+      let data = null;
+      function paint() {
+        const now = Date.now();
+        const off = d.off || [];
+        const items = data.list.filter((c) => !off.includes(c.site) && c.start + c.len > now).slice(0, 20);
+        if (!items.length) { list.innerHTML = '<div class="ct-note">No upcoming contests on the sites you picked.</div>'; return; }
+        list.replaceChildren(...items.map((c) => {
+          const site = CT_SITES[c.site];
+          const a = document.createElement('a');
+          a.className = 'ct-row' + (c.start <= now ? ' live' : '');
+          a.href = c.url; a.target = '_blank'; a.rel = 'noreferrer';
+          a.innerHTML = '<span class="ct-site"></span><span class="ct-main"><span class="ct-name"></span><span class="ct-time"></span></span><span class="ct-when"></span>';
+          const badge = a.querySelector('.ct-site');
+          badge.textContent = site.short; badge.title = site.name;
+          badge.style.setProperty('--h', site.hue);
+          a.querySelector('.ct-name').textContent = c.name;
+          const start = new Date(c.start);
+          a.querySelector('.ct-time').textContent = `${start.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtClock(start, { minutes: 'auto' })}`;
+          a.querySelector('.ct-when').textContent = ctWhen(c, now);
+          return a;
+        }));
+        if (data.failed.length) {
+          const n = document.createElement('div');
+          n.className = 'ct-note';
+          n.textContent = `Couldn’t reach ${data.failed.map((id) => CT_SITES[id].name).join(', ')}.`;
+          list.append(n);
+        }
+      }
+      const force = !!w._force; delete w._force;
+      loadContests(force).then((got) => {
+        if (!body.isConnected) return;
+        data = got; paint();
+        const timer = setInterval(() => (body.isConnected ? paint() : clearInterval(timer)), 30000);
+      }).catch((e) => {
+        if (!body.isConnected) return;
+        list.innerHTML = '<div class="ct-note"></div>';
+        list.firstChild.textContent = e.message;
+      });
+    },
+    chips: (w) => Object.entries(CT_SITES).map(([id, site]) => ({
+      label: site.name,
+      get: () => !(w.data.off || []).includes(id),
+      set: (v) => { w.data.off = (w.data.off || []).filter((x) => x !== id).concat(v ? [] : [id]); },
+    })),
+    settings: (w) => [
+      { actions: [{ label: 'Refresh now', run: () => { w._force = true; } }] },
     ],
   },
 
