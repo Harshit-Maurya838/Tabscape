@@ -229,16 +229,28 @@ body.night .dock:hover, body.night .dock:focus-within { opacity: 1; }
   transition: opacity .25s, transform .2s;
 }
 .dock-arrow.left { left: 4px; }
-.dock-arrow.right { right: calc(var(--tile) * 2 + var(--gap) * 3 + 6px); }
+.dock-arrow.right { right: 4px; }
 .dock.style-drawer .dock-arrow { display: none; }
 .dock.overflow-l .dock-arrow.left, .dock.overflow-r .dock-arrow.right { opacity: 1; pointer-events: auto; }
 .dock-arrow:hover { transform: scale(1.1); }
 
-.dock-fixed {
-  display: flex; gap: var(--gap); flex: none;
-  padding-left: var(--gap);
-  border-left: 1px solid rgba(255,255,255,.1);
+/* "+": a small bubble fused to the bar's right edge. Same glass and border as the bar, a little
+   more opaque so the bar's edge doesn't show through where they overlap. */
+.dock-add {
+  position: absolute; top: 50%; left: calc(100% + var(--gap) * .95 + 1px); z-index: 3;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+  transform: translate(-30%, -50%);
+  display: grid; place-items: center;
+  background: var(--glass-strong); color: rgba(255,255,255,.9);
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 6px 18px rgba(0,0,0,.3);
+  transition: background .2s, transform .25s var(--ease);
 }
+.dock-add:hover { background: rgba(255,255,255,.2); transform: translate(-30%, -50%) scale(1.1); }
+.dock-add:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+.dock-add:active { transform: translate(-30%, -50%) scale(.95); }
+
 
 .tile {
   position: relative; flex: none;
@@ -951,8 +963,8 @@ dialog.settings .wall-for { margin: 2px 0 8px; }
 }
 .sp-mode[hidden] { display: none; }
 .profiles[hidden] { display: none; }
-#widgetsBtn { margin-left: auto; } /* stays top-right even when the mode switcher is hidden */
-#nightBtn { margin-left: 10px; }
+.topbar .round-btn { margin-left: 10px; }
+.topbar { justify-content: flex-end; } .profiles { margin-right: auto; } /* buttons stay top-right even when the mode switcher is hidden */
 
 /* =====================================================================
    Widgets — same glass as the app bar, a shade darker

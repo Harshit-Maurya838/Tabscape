@@ -655,7 +655,7 @@ async function renderDock() {
   if (!apps.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = 'No apps yet. Press <b>+</b> to add some';
+    e.innerHTML = 'No apps yet. Press <b>+</b> at the top right to add some';
     track.append(e);
   }
   for (const app of drawerMode ? apps.slice(0, barCount) : apps) track.append(tileFor(app));
@@ -2715,12 +2715,12 @@ const widgets = createWidgetLayer({
     listOf: (id) => { const p = state.profiles.find((x) => x.id === id); return p ? (p.widgets = p.widgets || []) : null; },
   },
   // Imaginary rounded rectangle: under the mode switcher, above the Keep watching cards and bar.
-  // Left and right edges line up with the mode switcher and the night button.
+  // Left and right edges line up with the mode switcher and the settings button.
   // { noWatch: true } measures as if Keep watching were off (hidden for a moment in the same
   // frame, so nothing flashes): the widget limit never counts its space.
   getBounds: ({ noWatch = false } = {}) => {
-    const topEl = $('#profiles').hidden ? $('#nightBtn') : $('#profiles');
-    const right = $('#nightBtn').getBoundingClientRect().right || innerWidth - 16;
+    const topEl = $('#profiles').hidden ? $('#settingsBtn') : $('#profiles');
+    const right = $('#settingsBtn').getBoundingClientRect().right || innerWidth - 16;
     const left = $('#profiles').hidden ? innerWidth - right : $('#profiles').getBoundingClientRect().left;
     return {
       left,
