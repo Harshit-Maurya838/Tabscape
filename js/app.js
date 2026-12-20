@@ -15,7 +15,12 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
-import { canUpdateInPlace, installUpdate, forgetFolder, folderName, JUST_UPDATED } from './updater.js';
+// Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
+// js/updater.js and js/unzip.js out (scripts/store-zip.sh), so the updater is only loaded elsewhere.
+const IS_STORE = !!globalThis.chrome?.runtime?.getManifest?.().update_url;
+let updater = null;
+const updaterReady = IS_STORE ? Promise.resolve() : import('./updater.js').then((m) => { updater = m; }).catch(() => {});
+const canUpdateInPlace = () => !!updater?.canUpdateInPlace();
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
@@ -1730,12 +1735,12 @@ const SETTINGS = [
     summary: () => `Tabscape ${appVersion}${updateFound ? ` · ${updateFound.version} is out` : ''}`,
     items: [
       {
-        type: 'toggle', key: 'updateCheck', label: 'Tell me about new versions',
+        type: 'toggle', key: 'updateCheck', label: 'Tell me about new versions', when: () => !IS_STORE,
         hint: 'Checks GitHub once a day and shows a small notice',
         onChange: (v) => { if (v) showUpdate(); else hideUpdate(); },
       },
       {
-        type: 'buttons', label: 'Updates', hint: () => updateHint,
+        type: 'buttons', label: 'Updates', hint: () => updateHint, when: () => !IS_STORE,
         buttons: [
           { label: 'Check now', onClick: async () => {
             updateHint = 'Checking…'; settingsUI.refresh();
@@ -1759,7 +1764,7 @@ const SETTINGS = [
             showUpdate({ again: true });
             await runUpdate(updateFound, $('#updNote'), null);
           } },
-          { label: 'Forget folder', onClick: async () => { await forgetFolder(); updateFolder = ''; settingsUI.refresh(); } },
+          { label: 'Forget folder', onClick: async () => { await updater?.forgetFolder(); updateFolder = ''; settingsUI.refresh(); } },
         ],
       },
     ],
@@ -2804,7 +2809,7 @@ async function addGoogleFolder() {
 
 /* ---------- "A new version is out" (js/updates.js) ---------- */
 let appVersion = '', updateFound = null, updateHint = 'Checks for a new version once a day', updateFolder = '';
-folderName().then((n) => { updateFolder = n; }).catch(() => {});
+updaterReady.then(() => updater?.folderName()).then((n) => { if (n) updateFolder = n; }).catch(() => {});
 currentVersion().then((v) => { appVersion = v; });
 function hideUpdate() {
   const el = $('#updNote');
@@ -2820,8 +2825,8 @@ const NOTE_SUB = (inPlace) => (inPlace
 /** The update card: Tabscape's icon, the version change, a progress bar while it installs. */
 async function showUpdate({ again = false } = {}) {
   if (state.settings.updateCheck === false) return;
-  // Chrome Web Store installs carry update_url and are updated by the store, never by Tabscape itself.
-  if (globalThis.chrome?.runtime?.getManifest?.().update_url) return;
+  if (IS_STORE) return; // the store updates these itself
+  await updaterReady; // so Update now is offered once the updater has loaded
   const rel = again ? updateFound : await checkForUpdate().catch(() => null);
   if (!rel) return;
   updateFound = rel;
@@ -2870,7 +2875,7 @@ async function runUpdate(rel, note, btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
   note?.classList.add('busy');
   try {
-    await installUpdate(rel, (t, f) => { say(t); progress(f); }, { beforePick: askForFolder });
+    await updater.installUpdate(rel, (t, f) => { say(t); progress(f); }, { beforePick: askForFolder });
     note?.classList.add('done');
   } catch (e) {
     note?.classList.remove('busy');
@@ -2882,6 +2887,9 @@ async function runUpdate(rel, note, btn) {
 }
 // After an update: a short confirmation on the next new tab.
 async function sayUpdated() {
+  await updaterReady;
+  if (!updater) return;
+  const { JUST_UPDATED } = updater;
   const v = (await store.get(JUST_UPDATED))[JUST_UPDATED];
   if (!v) return;
   store.remove(JUST_UPDATED);
