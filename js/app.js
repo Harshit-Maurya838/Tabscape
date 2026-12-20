@@ -1104,6 +1104,7 @@ function openAddSheet(tab = 'apps') {
   setDrawer(false);
   closeSettings();
   popSet = state.activeProfile === 'work' ? 'work' : 'chill';
+  $('#popFind').value = $('#widgetFind').value = '';
   showAddTab(tab);
   renderPopular();
   renderWidgetCards();
@@ -1309,8 +1310,13 @@ async function renderPopular({ fan = false } = {}) {
   const cache = await loadPopIcons();
   const grid = $('#popGrid');
   grid.innerHTML = '';
-  grid.append(notesPopItem());
-  for (const [name, url] of POPULAR[popSet]) {
+  // Searching looks through both Chill and Work picks.
+  const q = $('#popFind').value.trim().toLowerCase();
+  const hit = (...s) => s.some((x) => x.toLowerCase().includes(q));
+  const picks = q ? [...new Map([...POPULAR.chill, ...POPULAR.work].map((p) => [hostOf(p[1]), p])).values()].filter(([n, u]) => hit(n, hostOf(u))) : POPULAR[popSet];
+  if (!q || hit('Notes')) grid.append(notesPopItem());
+  $('#popNone').hidden = !!(picks.length || grid.children.length);
+  for (const [name, url] of picks) {
     const host = hostOf(url);
     const mine = have.get(host);
     const saved = cache[host];
@@ -1398,7 +1404,10 @@ function notesPopItem() {
 function renderWidgetCards() {
   const box = $('#widgetCards');
   box.innerHTML = '';
-  for (const [type, t] of Object.entries(WIDGET_TYPES)) {
+  const q = $('#widgetFind').value.trim().toLowerCase();
+  const types = Object.entries(WIDGET_TYPES).filter(([, t]) => !q || `${t.name} ${t.description}`.toLowerCase().includes(q));
+  $('#widgetNone').hidden = types.length > 0;
+  for (const [type, t] of types) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'widget-card';
@@ -1416,6 +1425,8 @@ function renderWidgetCards() {
 }
 
 $('#addBtn').addEventListener('click', () => openAddSheet());
+$('#popFind').addEventListener('input', () => renderPopular());
+$('#widgetFind').addEventListener('input', renderWidgetCards);
 
 /* ============================ settings ============================ */
 

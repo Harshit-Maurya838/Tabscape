@@ -159,7 +159,9 @@
         <div class="as-title" id="popTitle">Popular apps</div>
         <div class="s-seg as-chips" id="popSets"></div>
       </div>
+      <input type="search" class="as-find" id="popFind" placeholder="Search apps" aria-label="Search apps" autocomplete="off" spellcheck="false">
       <div class="pop-grid" id="popGrid"></div>
+      <p class="as-sub" id="popNone" hidden>No match. Add it as a link below.</p>
       <form class="as-own" id="asAdd" autocomplete="off">
         <div class="as-own-head">Add a link</div>
         <div class="as-own-row">
@@ -185,7 +187,9 @@
     <div class="as-pane" data-pane="widgets" hidden>
       <div class="as-title">Add a widget</div>
       <p class="as-sub">Drag a widget by its top bar to move it, and right-click it for its settings.</p>
+      <input type="search" class="as-find" id="widgetFind" placeholder="Search widgets" aria-label="Search widgets" autocomplete="off" spellcheck="false">
       <div class="widget-cards" id="widgetCards"></div>
+      <p class="as-sub" id="widgetNone" hidden>No widget matches that.</p>
     </div>
   </dialog>
 

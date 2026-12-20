@@ -1171,13 +1171,17 @@ dialog.add-sheet::backdrop { background: rgba(0, 6, 8, .25); backdrop-filter: bl
 .as-own-icon.full { background: none; }
 .as-own-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .as-own-icon .spinner { position: static; width: 18px; height: 18px; border-width: 2px; }
+dialog.add-sheet .as-find,
 dialog.add-sheet .as-own-row input[type=text] {
   display: block; width: auto; height: 44px; min-width: 0; margin: 0; padding: 0 14px; border-radius: 12px;
   border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04);
   color: inherit; font: 400 13.5px Inter, system-ui, sans-serif; outline: none;
 }
+dialog.add-sheet .as-find:focus,
 dialog.add-sheet .as-own-row input[type=text]:focus { border-color: rgba(255,255,255,.32); background: rgba(255,255,255,.07); }
+dialog.add-sheet .as-find::placeholder,
 dialog.add-sheet .as-own-row input[type=text]::placeholder { color: rgba(255,255,255,.35); }
+dialog.add-sheet .as-find { width: 100%; margin: 0 0 12px; }
 #asUrl { flex: 1.6; }
 #asName { flex: 0.9; }
 .as-own-row .btn { height: 44px; padding: 0 18px; border-radius: 12px; display: grid; place-items: center; flex: none; }
