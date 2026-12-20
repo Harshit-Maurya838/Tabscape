@@ -13,8 +13,6 @@
 
 <p align="center"><img src="assets/demo.webp" width="820" alt="Tabscape launch video clip: a big 9:41 clock rises from behind dusk hills, then the picture, clock and cut-out layers pull apart in 3D"></p>
 
-<p align="center"><img src="assets/screenshot-work-mode.jpg" width="820" alt="Tabscape in Work mode: a large clock over a snowy mountain at night, with focus timer, coding contests, GitHub contributions, calendar and to-do widgets, a search bar and an app dock"></p>
-
 <p align="center">
   <a href="https://github.com/Harshit-Maurya838/Tabscape/releases/latest/download/Tabscape.zip"><img src="https://img.shields.io/badge/Download-Tabscape-7a86ff?style=for-the-badge&logo=googlechrome&logoColor=white" height="44" alt="Download Tabscape"></a>
 </p>
@@ -46,6 +44,9 @@ A few ideas guide every decision:
 - **Fast and light.** It's plain HTML, CSS and JavaScript with no framework and no build step, so a new tab opens instantly.
 
 ## Features
+
+<p align="center"><img src="assets/screenshot-work-mode.jpg" width="820" alt="Tabscape in Work mode: a large clock over a snowy mountain at night, with focus timer, coding contests, GitHub contributions, calendar and to-do widgets, a search bar and an app dock"></p>
+<p align="center"><sub>Work mode with the focus timer, coding contests, GitHub, calendar and to-do widgets</sub></p>
 
 **The home screen**
 - A large clock that sits behind hills, trees and mountains, with a date above it
