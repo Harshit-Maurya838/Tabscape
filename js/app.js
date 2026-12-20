@@ -2814,6 +2814,8 @@ const NOTE_SUB = (inPlace) => (inPlace
 /** The update card: Tabscape's icon, the version change, a progress bar while it installs. */
 async function showUpdate({ again = false } = {}) {
   if (state.settings.updateCheck === false) return;
+  // Chrome Web Store installs carry update_url and are updated by the store, never by Tabscape itself.
+  if (globalThis.chrome?.runtime?.getManifest?.().update_url) return;
   const rel = again ? updateFound : await checkForUpdate().catch(() => null);
   if (!rel) return;
   updateFound = rel;
