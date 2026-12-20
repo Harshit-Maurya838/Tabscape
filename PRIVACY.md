@@ -11,15 +11,15 @@ Everything Tabscape saves is stored only in your browser (`chrome.storage` and I
 - Your apps, modes, settings, widgets, notes, to-dos and wallpapers, including photos you add.
 - **Keep watching:** on Netflix, Prime Video and JioHotstar, Tabscape reads the title, episode, poster and progress of what is playing, so you can resume it from the new tab. Turning the feature off deletes what was saved.
 - **Gmail accounts:** Tabscape reads Gmail's own inbox feed using your browser's existing Google sign-in, only to learn which email addresses are signed in. Only the list of addresses is kept.
-- **Sign-in tokens** for widgets you connect (for example Pinterest, GitHub, GitLab, Jira) are kept on this computer and left out of backups.
+- **Sign-in tokens** for widgets you connect (for example Pinterest) are kept on this computer and left out of backups.
 
 ## When Tabscape contacts other services
 
 Tabscape makes network requests only for features you turn on, and only to the service that feature needs:
 
 - **Weather:** if you turn it on, your location (or the city you type) is sent to [Open-Meteo](https://open-meteo.com/) to get the forecast.
-- **App icons:** the website you add, the App Store, or Brandfetch if you add your own key.
-- **Widgets you connect:** Google Calendar, Gmail, GitHub, GitLab, Jira, Pinterest, the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder, and Hacker News, DEV and Lobsters for Tech news.
+- **App icons:** the App Store, Google's favicon service, Chrome's own icon cache, or Brandfetch if you add your own key.
+- **Widgets you connect:** Google Calendar (or an Outlook or iCloud calendar link), Gmail, GitHub, Pinterest, the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder, and Hacker News, DEV and Lobsters for Tech news.
 - **3D Wallpaper Engine:** the depth model is downloaded from Hugging Face only when you choose to install it. Your photos are processed on your computer and never uploaded.
 
 These services receive only what they need to answer the request, under their own privacy policies. Tabscape sends nothing to the developer.
@@ -34,4 +34,4 @@ Removing Tabscape from your browser deletes everything it stored. You can also d
 
 ## Contact
 
-Questions about privacy: [open an issue](https://github.com/Harshit-Maurya838/Tabscape/issues) on GitHub.
+Questions about privacy, or feedback: the **Feedback** button opens GitHub, where you can [open an issue](https://github.com/Harshit-Maurya838/Tabscape/issues).

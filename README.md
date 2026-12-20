@@ -73,9 +73,8 @@ A few ideas guide every decision:
 - To-do, Notes, Sticky note, Pomodoro, World clock, Weather, Calendar, Events, App folder
 - Gmail accounts: every Gmail account signed in on your browser, one click to each inbox
 - App folders that grow with your apps, or stay a compact square with the rest one click away
-- GitHub contributions, GitLab, Jira and Pinterest
+- GitHub contributions and Pinterest (GitLab and Jira coming soon)
 - Coding contests: upcoming Codeforces, LeetCode, CodeChef and AtCoder contests with a countdown
-- Pomodoro can block distracting sites during focus sessions (off until you turn it on)
 - Snap to a grid or move freely; several sizes; each has its own small settings menu
 
 **Notes**
@@ -161,7 +160,7 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 - **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. Turning it off deletes what was saved.
 - **Gmail accounts** reads Gmail's own inbox feed (`mail.google.com/mail/u/0/feed/atom`, `/u/1`, …) with your browser's existing Gmail sign-in, to learn which email is at each number. Nothing else is used, and the list is kept on this computer and left out of backups.
 - **Update check:** once a day Tabscape asks GitHub (`api.github.com`) for the latest release, to tell you when a new version is out. It sends nothing about you, and you can turn it off in **Settings → About**.
-- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the depth model from Hugging Face when you choose to download it, the services you connect in widgets (Google Calendar, GitHub, GitLab, Jira, Pinterest), and the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder if you add the Coding contests widget. Tokens for those stay on this computer and are left out of backups.
+- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the depth model from Hugging Face when you choose to download it, the services you connect in widgets (Google Calendar, Outlook or iCloud calendar links, GitHub, Pinterest), and the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder if you add the Coding contests widget. Tokens for those stay on this computer and are left out of backups.
 
 ### Why it asks for these permissions
 
@@ -169,11 +168,10 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 | --- | --- |
 | `storage`, `unlimitedStorage` | Save your settings, notes and wallpapers locally |
 | `favicon` | Show site icons for your apps |
-| `declarativeNetRequestWithHostAccess` | Block the sites you choose during a Pomodoro focus session, and stop Gmail's sign-in box from popping up |
-| `alarms` | Lift the Pomodoro site block on time, even with no new tab open |
+| `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail accounts widget checks your accounts |
 | `geolocation` | Local weather, only if you allow it (you can type a city instead) |
 | `identity` | Sign in to Pinterest for the Pinterest widget |
-| Access to all sites | Find app icons from any site you add, and read watch progress on streaming sites |
+| Access to listed sites | Only the services Tabscape's features talk to (Gmail, calendars, GitHub, coding contests, Tech news, Pinterest, Open-Meteo, App Store and Google icons, Hugging Face), plus Netflix, Prime Video and JioHotstar for Keep watching. The full list is in `manifest.json` |
 
 ## Project structure
 

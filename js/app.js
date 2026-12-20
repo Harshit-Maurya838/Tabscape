@@ -1414,6 +1414,12 @@ function renderWidgetCards() {
     card.innerHTML = `${t.icon ? `<span class="wc-icon" aria-hidden="true">${t.icon}</span>` : ''}<span class="wc-name"></span><span class="wc-desc"></span>`; // icons are our own static markup
     card.querySelector('.wc-name').textContent = t.name;
     card.querySelector('.wc-desc').textContent = t.description;
+    if (t.comingSoon) {
+      card.disabled = true;
+      card.querySelector('.wc-name').insertAdjacentHTML('beforeend', ' <span class="wc-soon">Coming soon</span>');
+      box.append(card);
+      continue;
+    }
     card.addEventListener('click', async () => {
       if (!reducedMotion()) await card.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1.02)' }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' }).finished.catch(() => {});
       addSheet.close();

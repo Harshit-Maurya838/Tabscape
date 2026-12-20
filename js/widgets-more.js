@@ -56,16 +56,6 @@ function pomoEnsure(d) {
 const pomoSkip = new Map(); // widget id -> skip(), for the settings' Skip button
 const pomoLen = (d, phase) => (phase === 'focus' ? d.focus : phase === 'long' ? d.long : d.short) * 60;
 const phaseName = (p) => (p === 'focus' ? 'Focus' : p === 'long' ? 'Long break' : 'Break');
-// Focus blocking: js/background.js redirects these sites to blocked.html while a focus session runs.
-const BLOCK_SITES = 'youtube.com, instagram.com, reddit.com, x.com, facebook.com, netflix.com';
-const siteList = (text) => [...new Set(String(text ?? BLOCK_SITES).split(/[\s,]+/)
-  .map((h) => h.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0])
-  .filter((h) => /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(h)))];
-function pomoBlock(d) {
-  const run = d.run;
-  const on = d.block && run?.running && run.phase === 'focus';
-  store.set({ focusBlock: { until: on ? run.endsAt : 0, sites: siteList(d.blockSites), task: d.task || '' } }).catch(() => {});
-}
 
 /* ---------------- calendar feed ---------------- */
 
@@ -451,18 +441,16 @@ export const extraWidgets = {
         run.running = false;
         if (run.phase === 'focus' ? d.autoFocus : d.autoBreak) start();
         api.save();
-        if (d.block) pomoBlock(d);
         paint();
       }
       function start() {
         run.endsAt = Date.now() + run.left * 1000;
         run.running = true;
         api.save();
-        if (d.block) pomoBlock(d);
         paint();
       }
       go.addEventListener('click', () => {
-        if (run.running) { run.left = left(); run.running = false; api.save(); if (d.block) pomoBlock(d); paint(); }
+        if (run.running) { run.left = left(); run.running = false; api.save(); paint(); }
         else start();
       });
       $('.pm-skip').addEventListener('click', finish);
@@ -498,15 +486,10 @@ export const extraWidgets = {
         { label: 'Daily goal', stepper: { min: 0, max: 16, step: 1, unit: 'sessions', zero: 'Off' }, get: () => d.goal ?? 8, set: (v) => { d.goal = v; } },
         { label: 'Start breaks on their own', get: () => !!d.autoBreak, set: (v) => { d.autoBreak = v; } },
         { label: 'Start focus on its own', hint: 'After a break ends', get: () => !!d.autoFocus, set: (v) => { d.autoFocus = v; } },
-        { label: 'Block distracting sites', hint: 'Only during focus sessions, not breaks', get: () => !!d.block, set: (v) => { d.block = v; pomoBlock(d); } },
-        {
-          label: 'Sites to block', text: true, max: 400, placeholder: 'youtube.com, reddit.com',
-          get: () => d.blockSites ?? BLOCK_SITES, set: (v) => { d.blockSites = v; if (d.block) pomoBlock(d); },
-        },
         {
           actions: [
             { label: 'Skip', run: () => { pomoSkip.get(w.id)?.(); } },
-            { label: 'Reset', title: 'Back to the start of a focus session', run: () => { d.run = { phase: 'focus', left: (d.focus || 25) * 60, running: false }; d.round = 0; if (d.block) pomoBlock(d); } },
+            { label: 'Reset', title: 'Back to the start of a focus session', run: () => { d.run = { phase: 'focus', left: (d.focus || 25) * 60, running: false }; d.round = 0; } },
             { label: 'Clear', title: 'Clear today’s session count', disabled: () => !d.today, run: () => { d.today = 0; } },
           ],
         },

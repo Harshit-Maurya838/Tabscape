@@ -1317,7 +1317,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     el.innerHTML = `<header class="w-head" title="Drag to move (or press and hold anywhere) · Right-click for settings"><span class="w-icon">${type.icon}</span><span class="w-name"></span><span class="w-count"></span></header><div class="w-body"></div>`;
     el.querySelector('.w-name').textContent = w.data.title || type.name;
     const count = el.querySelector('.w-count');
-    type.mount(el.querySelector('.w-body'), w, {
+    if (type.comingSoon) el.querySelector('.w-body').innerHTML = '<div class="ct-note">Coming soon. You can remove this widget from its right-click menu.</div>';
+    else type.mount(el.querySelector('.w-body'), w, {
       save, settings: getSettings, apps,
       setCount: (t) => { count.textContent = t; },
       openSettings: () => openConnect(w), // empty states ('Choose cities' etc.) open Settings

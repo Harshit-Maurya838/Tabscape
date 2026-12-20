@@ -271,6 +271,7 @@ function glRows(items, d) {
 export const teamWidgets = {
   gitlab: {
     name: 'GitLab',
+    comingSoon: true, // shortcut: needs access to each company's own domain; back once Tabscape asks for that per site
     description: 'Merge requests waiting for your review, your own MRs, issues, to-dos and pipelines.',
     icon: I.gitlab,
     hideName: true,
@@ -384,6 +385,7 @@ export const teamWidgets = {
   /* ================= Jira ================= */
   jira: {
     name: 'Jira',
+    comingSoon: true, // shortcut: needs access to each company's own domain; back once Tabscape asks for that per site
     description: 'Your issues, your sprint or the team’s sprint, with status, priority and due dates.',
     icon: I.jira,
     hideName: true,

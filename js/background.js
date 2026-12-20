@@ -15,8 +15,9 @@ const NO_SIGNIN_BOX = {
   action: { type: 'modifyHeaders', responseHeaders: [{ header: 'www-authenticate', operation: 'remove' }] },
   condition: { urlFilter: '|https://mail.google.com/mail/u/*/feed/atom', resourceTypes: ['xmlhttprequest', 'other'] },
 };
+// Rule 2 was the old Pomodoro site block (removed in 1.3); clearing it frees anyone updating mid-session.
 try {
-  chrome.declarativeNetRequest?.updateSessionRules({ removeRuleIds: [1], addRules: [NO_SIGNIN_BOX] }).catch(() => {});
+  chrome.declarativeNetRequest?.updateSessionRules({ removeRuleIds: [1, 2], addRules: [NO_SIGNIN_BOX] }).catch(() => {});
 } catch { /* not supported: the background request alone already avoids the box */ }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
@@ -45,28 +46,3 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   readGmailSlot(Number(msg.u) | 0).then(reply);
   return true; // reply comes later
 });
-
-// Focus blocking (js/widgets-more.js, Pomodoro): while a focus session runs, the widget saves
-// { until, sites } as "focusBlock". Those sites' pages open blocked.html instead, until the
-// session ends. An alarm lifts the block on time even when no new tab is open.
-const FOCUS_RULE = 2;
-async function syncFocusBlock() {
-  const { focusBlock: fb } = await chrome.storage.local.get('focusBlock');
-  const on = fb && fb.until > Date.now() && Array.isArray(fb.sites) && fb.sites.length;
-  await chrome.declarativeNetRequest.updateSessionRules({
-    removeRuleIds: [FOCUS_RULE],
-    addRules: on ? [{
-      id: FOCUS_RULE,
-      priority: 1,
-      action: { type: 'redirect', redirect: { extensionPath: '/blocked.html' } },
-      condition: { requestDomains: fb.sites, resourceTypes: ['main_frame'] },
-    }] : [],
-  });
-  await chrome.alarms.clear('focus-end');
-  if (on) chrome.alarms.create('focus-end', { when: fb.until });
-}
-const syncFocusSafe = () => syncFocusBlock().catch(() => {});
-chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.focusBlock) syncFocusSafe(); });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'focus-end') syncFocusSafe(); });
-syncFocusSafe(); // each time the worker starts (session rules end when the browser closes)
-chrome.runtime.onStartup.addListener(syncFocusSafe);
