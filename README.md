@@ -11,6 +11,8 @@
   <img src="https://img.shields.io/badge/PRs-welcome-ff7aa8" alt="Pull requests welcome">
 </p>
 
+<p align="center"><img src="assets/demo.webp" width="820" alt="Tabscape launch video clip: a big 9:41 clock rises from behind dusk hills, then the picture, clock and cut-out layers pull apart in 3D"></p>
+
 <p align="center"><img src="assets/screenshot-work-mode.jpg" width="820" alt="Tabscape in Work mode: a large clock over a snowy mountain at night, with focus timer, coding contests, GitHub contributions, calendar and to-do widgets, a search bar and an app dock"></p>
 
 <p align="center">

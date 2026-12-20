@@ -10,3 +10,4 @@ assets/logo.png export-ignore
 assets/screenshot-work-mode.jpg export-ignore
 scripts/ export-ignore
 assets/store-screenshot-*.jpg export-ignore
+assets/demo.webp export-ignore
