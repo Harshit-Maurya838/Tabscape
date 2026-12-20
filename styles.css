@@ -819,7 +819,8 @@ dialog.settings label.adv-mini { display: inline-flex; align-items: center; gap:
   padding: 11px 12px; border: 0; border-radius: 16px; cursor: pointer;
   background: none; text-align: left; color: inherit;
 }
-.s-head:hover { background: rgba(255,255,255,.05); }
+.s-head:not(.static):hover { background: rgba(255,255,255,.05); }
+.s-head.static { cursor: default; }
 .s-head:focus-visible, .s-group-head:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: -2px; }
 .s-icon {
   width: 32px; height: 32px; flex: none; border-radius: 10px;

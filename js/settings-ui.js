@@ -205,10 +205,12 @@ export function buildSettings(container, sections, ctx) {
     s.className = 's-section';
     s.dataset.id = sec.id;
     if (sec.advanced) s.classList.add('adv');
-    const head = document.createElement('button');
-    head.type = 'button';
-    head.className = 's-head';
-    head.innerHTML = `<span class="s-icon">${sec.icon || ''}</span><span class="s-head-text"><span class="s-head-title"></span><span class="s-head-sum"></span></span>${CHEVRON}`;
+    // A section whose rows are all hidden (About on store installs) is a plain row: no chevron, nothing to open.
+    const empty = sec.items.every((it) => it.when && !it.when());
+    const head = document.createElement(empty ? 'div' : 'button');
+    if (!empty) head.type = 'button';
+    head.className = empty ? 's-head static' : 's-head';
+    head.innerHTML = `<span class="s-icon">${sec.icon || ''}</span><span class="s-head-text"><span class="s-head-title"></span><span class="s-head-sum"></span></span>${empty ? '' : CHEVRON}`;
     head.querySelector('.s-head-title').textContent = sec.title;
     const sum = head.querySelector('.s-head-sum');
     const body = document.createElement('div');
@@ -223,8 +225,8 @@ export function buildSettings(container, sections, ctx) {
       body.inert = !v;
       if (v) open.add(sec.id); else open.delete(sec.id);
     };
-    setOpen(open.has(sec.id));
-    head.addEventListener('click', () => { setOpen(!s.classList.contains('open')); ctx.setOpenSections?.([...open]); });
+    setOpen(!empty && open.has(sec.id));
+    if (!empty) head.addEventListener('click', () => { setOpen(!s.classList.contains('open')); ctx.setOpenSections?.([...open]); });
     if (sec.summary) refreshers.push(() => { sum.textContent = sec.summary(); });
     s.append(head, body);
     container.append(s);
