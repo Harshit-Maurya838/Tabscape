@@ -84,7 +84,8 @@ async function folderToUpdate(beforePick) {
 
 /* ---------- download, unpack, write ---------- */
 async function download(url, onProgress) {
-  const r = await fetch(url, { credentials: 'omit', cache: 'no-store' });
+  // GitHub redirects this to *.githubusercontent.com: manifest.json needs that host too, or it's blocked.
+  const r = await fetch(url, { credentials: 'omit', cache: 'no-store' }).catch(() => { throw new Error('Couldn’t download the update from GitHub.'); });
   if (!r.ok) throw new Error(`Couldn’t download the update (${r.status}).`);
   const total = +r.headers.get('content-length') || 0;
   if (!r.body || !total) return r.arrayBuffer();

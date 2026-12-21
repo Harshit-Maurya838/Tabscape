@@ -272,3 +272,9 @@ test('the update lock runs one install at a time', async () => {
   await withUpdateLock(async () => { ran = true; }, {});
   assert.equal(ran, true);
 });
+
+test('the manifest allows every host the update download goes through', () => {
+  const { host_permissions: hosts } = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  // api.github.com finds the release; github.com redirects the zip to githubusercontent.com.
+  for (const h of ['https://api.github.com/*', 'https://github.com/*', 'https://*.githubusercontent.com/*']) assert.ok(hosts.includes(h), h);
+});

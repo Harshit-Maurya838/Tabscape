@@ -74,6 +74,7 @@
     "https://geocoding-api.open-meteo.com/*",
     "https://github.com/*",
     "https://api.github.com/*",
+    "https://*.githubusercontent.com/*",
     "https://leetcode.com/*",
     "https://codeforces.com/*",
     "https://www.codechef.com/*",

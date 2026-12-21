@@ -10,6 +10,12 @@ out="Tabscape-store-$v.zip"
 rm -f "$out"
 git archive --format=zip -o "$out" "$ref"
 zip -q -d "$out" js/updater.js js/unzip.js
+# Only the updater downloads from githubusercontent.com: don't ask store users for that permission.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git show "$ref:manifest.json" | grep -v 'githubusercontent' > "$tmp/manifest.json"
+node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$tmp/manifest.json"
+zip -q -j "$out" "$tmp/manifest.json"
 unzip -l "$out" | grep -q ' manifest.json$'
 if unzip -l "$out" | grep -q 'js/updater.js\|js/unzip.js'; then echo "updater still in $out" >&2; exit 1; fi
 echo "$out"
