@@ -46,3 +46,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   readGmailSlot(Number(msg.u) | 0).then(reply);
   return true; // reply comes later
 });
+
+// Chrome leaves you on the store page after installing, and tabs already open keep the old new tab page.
+// Open Tabscape by its own address, so it shows even before Chrome hands new tabs over to it.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
+});

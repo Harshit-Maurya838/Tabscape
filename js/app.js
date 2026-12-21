@@ -282,6 +282,7 @@ function freshState() {
       ...(m.id === 'chill' ? { clock: { clockFade: 30 } } : {}), // Dusk looks best with the clock fading into the hills
     })),
     prairieDefault: true, duskDefault: true, wxLocSet: true,
+    welcome: true, // show the welcome card until it's answered (new installs only)
   };
 }
 
@@ -2925,6 +2926,42 @@ async function tipFooter() {
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
 }
 
+// New installs: pick a mode to start in. Stays for the next tab until it's answered or closed.
+function showWelcome() {
+  const el = document.createElement('div');
+  el.id = 'welcome';
+  el.className = 'upd-note';
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-labelledby', 'welcomeTitle');
+  el.innerHTML = `
+    <div class="upd-top">
+      <img class="upd-logo" src="assets/icon48.png" alt="">
+      <div class="upd-titles"><span class="upd-kicker">Welcome to Tabscape</span><b class="upd-title" id="welcomeTitle">What will you use it for?</b></div>
+      <button type="button" class="upd-x" aria-label="Dismiss" title="Dismiss">${X_ICON}</button>
+    </div>
+    <div class="upd-btns"></div>
+    <p class="upd-sub">Switch modes any time from the top left. <b>+</b> adds apps and widgets, and the gear changes everything else.</p>
+    <p class="upd-sub">If your browser asks about your new tab page, choose <b>Keep it</b>.</p>`;
+  const answer = (then) => () => { delete state.welcome; save(); hideWelcome(); then?.(); };
+  el.querySelector('.upd-x').addEventListener('click', answer());
+  const choices = [...MODES.map((m) => [m.name, () => switchMode(m.id)]), ...MODE_PRESETS.map((pre) => [pre.name, () => addPresetMode(pre)])];
+  for (const [name, start] of choices) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'upd-btn'; b.textContent = name;
+    b.addEventListener('click', answer(start), { once: true });
+    el.querySelector('.upd-btns').append(b);
+  }
+  document.body.append(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+}
+function hideWelcome() {
+  const el = $('#welcome');
+  if (!el) return;
+  el.inert = true; // no second answer while it fades
+  el.classList.remove('in');
+  setTimeout(() => el.remove(), 400);
+}
+
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
@@ -2952,9 +2989,12 @@ async function boot() {
   initFeedback();
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
-  setTimeout(() => showUpdate(), 1500); // after the page has settled
-  setTimeout(() => sayUpdated(), 900);
-  setTimeout(() => tipFooter(), 2500); // after the update notices, so they never stack
+  if (state.welcome) setTimeout(() => { if (state.welcome) showWelcome(); }, 900); // the other notices wait for a later tab
+  else {
+    setTimeout(() => showUpdate(), 1500); // after the page has settled
+    setTimeout(() => sayUpdated(), 900);
+    setTimeout(() => tipFooter(), 2500); // after the update notices, so they never stack
+  }
 
   setTimeout(() => { booted = true; }, 600);
   // Notes opens from its tile, search or a folder via #notes.
@@ -2972,6 +3012,7 @@ async function boot() {
     const fresh = (await store.get('state')).state;
     if (!fresh) return;
     state = normalize(fresh);
+    if (!state.welcome) hideWelcome(); // answered in another tab
     applyTypeStyle();
     renderContinue();
     refreshWeather();
