@@ -1239,6 +1239,35 @@ dialog.settings .mode-row .s-input { flex: 1; }
 .pop-letter { font: 700 20px Inter, system-ui, sans-serif; color: #0d1214; }
 dialog.settings .mode-list { margin-top: 8px; }
 
+/* Switch by time of day: the schedule in Settings → Modes */
+dialog.settings .s-custom.am-custom.am-custom { display: block !important; } /* beats the one-line select row */
+dialog.settings .am-list { display: grid; gap: 8px; margin-top: 10px; }
+dialog.settings .am-slot { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+dialog.settings .am-line { display: flex; align-items: center; gap: 6px; }
+dialog.settings .am-line .am-sel { flex: 1; min-width: 0; }
+dialog.settings .am-time { width: auto; flex: none; padding: 6px 8px; color-scheme: dark; font-variant-numeric: tabular-nums; }
+dialog.settings .am-to { font-size: 12px; color: rgba(255,255,255,.48); }
+dialog.settings .am-del {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: none; color: rgba(255,255,255,.5); cursor: pointer; transition: background .2s, color .2s;
+}
+dialog.settings .am-del:hover { background: rgba(255,255,255,.08); color: #fff; }
+dialog.settings .am-days { display: flex; gap: 4px; }
+dialog.settings .am-days button {
+  flex: 1; padding: 5px 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.07); color: rgba(255,255,255,.6); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s, transform .15s;
+}
+dialog.settings .am-days button[aria-pressed="true"] { background: #fff; color: #0d1214; }
+dialog.settings .am-days button:not([aria-pressed="true"]):hover { color: #fff; background: rgba(255,255,255,.12); }
+dialog.settings .am-days button:active { transform: scale(.94); }
+dialog.settings .am-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+dialog.settings .am-other { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: rgba(255,255,255,.7); }
+@media (prefers-reduced-motion: reduce) {
+  dialog.settings .am-days button, dialog.settings .am-del { transition: none; }
+  dialog.settings .am-days button:active { transform: none; }
+}
+
 body.dragging-widget { user-select: none; cursor: grabbing; }
 /* widgets hidden with the top-right button */
 .widget-layer.hidden-widgets { opacity: 0; pointer-events: none; }
