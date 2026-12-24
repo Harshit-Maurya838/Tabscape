@@ -1385,8 +1385,13 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 }
 .sr-answer:hover .sr-ans-copy { background: rgba(255,255,255,.15); color: #fff; }
 .search.copied .sr-ans-copy { background: #fff; color: #0d1214; }
+.sr-ans-copy[hidden] { display: none; }
+/* still loading: the answer line breathes quietly */
+.search.ans-wait .sr-ans-value { font-size: 17px; color: rgba(255,255,255,.6); animation: srWait 1.4s ease-in-out infinite; }
+@keyframes srWait { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   .sr-answer, .sr-ans-copy { transition: none; }
+  .search.ans-wait .sr-ans-value { animation: none; }
 }
 .sr-apps { display: flex; gap: 4px; flex-wrap: wrap; }
 .sr-app {

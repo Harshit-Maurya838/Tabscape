@@ -85,8 +85,9 @@ function score(app, q) {
   return i === q.length ? 30 : 0;                                   // letters in order
 }
 
-// findZone(name) finds a city's time zone, for "time in tokyo".
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone }) {
+// findZone(name, asked) finds a place's time zone, for "time in tokyo"; onPlace(name) looks one up
+// online and calls refresh().
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone, onPlace }) {
   root.innerHTML = `
     <div class="sr-results" id="srResults" aria-live="polite">
       <button type="button" class="sr-answer" hidden><span class="sr-ans-detail"></span><span class="sr-ans-value"></span><span class="sr-ans-copy">${ICON.copy}<span>Copy</span></span></button>
@@ -184,6 +185,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     const q = input.value.trim().toLowerCase();
     const key = q;
     ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone }) : null;
+    onPlace?.(ans?.look || null); // a town to find; null when there is none (any more)
     // An answer replaces app matches: "5 km in mi" shouldn't half-match an app's letters.
     matches = q && !ans && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))
@@ -196,10 +198,12 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     root.classList.toggle('has-results', matches.length > 0 || !!ans);
     ansBtn.hidden = !ans;
     appsLabel.hidden = !matches.length;
+    root.classList.toggle('ans-wait', !!ans?.need);
     if (ans) {
       ansBtn.querySelector('.sr-ans-detail').textContent = ans.detail;
       ansBtn.querySelector('.sr-ans-value').textContent = ans.value;
-      ansBtn.title = `Copy ${ans.copy}`;
+      ansBtn.querySelector('.sr-ans-copy').hidden = !ans.copy; // nothing to copy while it's being found
+      ansBtn.title = ans.copy ? `Copy ${ans.copy}` : '';
     }
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
@@ -243,7 +247,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
         : 'No shortcut by that name';
       return;
     }
-    if (ans) {
+    if (ans?.copy) {
       hint.innerHTML = `Press <kbd>Enter</kbd> to copy <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
       hint.querySelector('b').textContent = ans.copy;
       return;
@@ -291,7 +295,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const app = matches[sel];
-      if (ans && !ev.shiftKey) copyAnswer();
+      if (ans && !ev.shiftKey) copyAnswer(); // still looking: Enter waits
       else if (app && !ev.shiftKey) go(app.url); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
