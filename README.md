@@ -172,6 +172,8 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 | `storage`, `unlimitedStorage` | Save your settings, notes and wallpapers locally |
 | `favicon` | Show site icons for your apps |
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail accounts widget checks your accounts |
+| `alarms` | Ring your reminders on time, even with no new tab open |
+| `notifications` | Show a reminder you set when its time comes |
 | `geolocation` | Local weather, only if you allow it (you can type a city instead) |
 | `identity` | Sign in to Pinterest for the Pinterest widget |
 | Access to listed sites | Only the services Tabscape's features talk to (Gmail, calendars, GitHub, coding contests, Tech news, Pinterest, Open-Meteo, App Store and Google icons, Hugging Face), plus Netflix, Prime Video and JioHotstar for Keep watching. The full list is in `manifest.json` |
