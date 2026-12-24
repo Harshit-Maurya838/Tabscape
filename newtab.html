@@ -57,6 +57,8 @@
       </div>
     </section>
     <div class="dock" id="dock">
+      <!-- Grip: drag the bar to any screen edge (Settings → App bar → Position does the same) -->
+      <div class="dock-grip" id="dockGrip" aria-hidden="true"><span></span></div>
       <!-- Drawer: expands upward out of the bar (drawer mode only) -->
       <div class="drawer" id="drawer" inert>
         <div class="drawer-inner">
@@ -79,8 +81,17 @@
       </div>
     </div>
    </div>
-    <div class="tip" id="tip" role="status"></div>
   </footer>
+
+  <!-- The bar moves here when it sits at the top or on a side -->
+  <div class="dock-home" id="dockHome"></div>
+  <!-- Edges light up while the bar is being dragged -->
+  <div class="dock-zones" id="dockZones" aria-hidden="true">
+    <span data-edge="top"></span><span data-edge="bottom"></span><span data-edge="left"></span><span data-edge="right"></span>
+  </div>
+  <div class="tip" id="tip" role="status"></div>
+  <!-- Quick bar settings: opens after resting the pointer on the bar's grip -->
+  <div class="bar-pop" id="barPop" role="dialog" aria-label="App bar" hidden></div>
 
   <!-- Right-click menu -->
   <div class="menu" id="menu" role="menu" hidden>
