@@ -131,6 +131,24 @@ If you cloned the repository instead, just `git pull` and press reload.
 
 Click **Remove** on Tabscape's card in `chrome://extensions`. This also deletes everything Tabscape saved in your browser. If you want to keep your apps, modes and settings, use **Settings → Backup → Export** first (wallpapers you made aren't included in the backup).
 
+## Install in Safari (Mac)
+
+Safari runs the same code, wrapped in a small Mac app. You need Xcode (free on the Mac App Store).
+
+1. Open `safari/Tabscape/Tabscape.xcodeproj` in Xcode.
+2. Choose the **Tabscape** scheme and press **Run** (⌘R). A small Tabscape app opens. You can quit it once it's built.
+3. In Safari, open **Settings → Advanced** and turn on **Show features for web developers**. Then, in the **Develop** menu, turn on **Allow Unsigned Extensions**. Safari turns this off each time it quits, so you'll do this again after a restart. Signing the app with your Apple developer team in Xcode saves you this step.
+4. In **Settings → Extensions**, turn on **Tabscape** and allow it on all websites.
+5. In **Settings → General**, set **New tabs open with** (and **New windows open with**, if you like) to **Tabscape**.
+
+The Xcode project uses the files in the repository directly. After you change code, press Run again.
+
+Some things work differently in Safari:
+
+- **Update now** isn't offered. To update, `git pull` and press Run again.
+- **Pinterest sign-in** isn't available, because Safari has no sign-in window for extensions. Public boards still work.
+- App icons don't use the browser's saved favicons. Tabscape falls back to site logos and letter tiles.
+
 ## Getting started
 
 - **Add an app:** press **+** in the dock and paste a link. The name and icon fill in by themselves.
@@ -194,7 +212,8 @@ Tabscape/
 │   ├── watch-*.js       Keep watching content scripts
 │   └── ...              Storage, weather, motion, dialogs and helpers
 ├── assets/              Icons, fonts and built-in wallpapers
-└── vendor/ort/          ONNX Runtime Web (runs the depth model)
+├── vendor/ort/          ONNX Runtime Web (runs the depth model)
+└── safari/              Xcode project that wraps Tabscape for Safari
 ```
 
 There's no build step. Edit a file, press **↻ reload** on the extension card, and open a new tab.
