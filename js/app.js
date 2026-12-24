@@ -10,6 +10,7 @@ import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
+import { initJot } from './jot.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24, fmtTime } from './timefmt.js';
@@ -453,6 +454,7 @@ function fitTopbar() {
   };
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
+  const jotW = btn + btnGap; // the pencil button always shows
   const levels = mini
     ? [[], ['tb-compact'], ['tb-compact', 'tb-no-date'], ['tb-compact', 'tb-no-date', 'tb-no-night'],
       ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right']]
@@ -461,10 +463,10 @@ function fitTopbar() {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
     const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
-    if (!mini) return pad + left + room + right + pad <= W;
+    if (!mini) return pad + left + room + jotW + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
     if (lv.includes('tb-clock-right')) return true;
-    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - room;
+    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - jotW - room;
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
@@ -3136,6 +3138,7 @@ async function boot() {
   document.body.dataset.mode = state.activeProfile;
   applyTypeStyle();
   initSettings();
+  initJot({ btn: $('#jotBtn'), say: (t) => widgets.say(t) }); // the pencil button: quick notes and reminders
   applyWallpaper();
   applyNight();
   applyWidgetsShown();
