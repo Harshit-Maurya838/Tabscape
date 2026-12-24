@@ -455,7 +455,7 @@ function fitTopbar() {
     : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
+    const nBtn = 1 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
     if (!mini) return pad + left + room + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
@@ -674,7 +674,7 @@ async function renderDock() {
   if (!apps.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = 'No apps yet. Press <b>+</b> at the top right to add some';
+    e.innerHTML = 'No apps yet. Press <b>+</b> to add some';
     track.append(e);
   }
   for (const app of drawerMode ? apps.slice(0, barCount) : apps) track.append(tileFor(app));
