@@ -231,6 +231,16 @@ export function initJot({ btn, say }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load().then(drawAll); });
   setInterval(() => { drawDue(); if (!panel.hidden) drawList(); }, 15000);
   load().then(drawAll);
+
+  /** For search's "remind me to … at 6pm". */
+  async function addReminder(text, at) {
+    await load();
+    list.push({ id: uid(), text: String(text).slice(0, 160) || 'Reminder', at: +at, done: false });
+    list.sort((a, b) => a.at - b.at);
+    await persist();
+    drawAll();
+  }
+  return { open, close, addReminder };
 }
 
 function toLocalInput(d) {

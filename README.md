@@ -67,6 +67,8 @@ A few ideas guide every decision:
 - One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
 - Developer shortcuts: `!so`, `!mdn`, `!gh`, `!cf 1520A`, `!lc two-sum`, `!gfg`, `!cpp`, `!py`, `!java`, `!npm`, `!yt`, `!w`
 - Start typing anywhere on the page to search
+- Answers about your own day, from what Tabscape already has on your computer: `rain?`, `weather tomorrow`, `sunset`, `next meeting`, `today`, `am i free at 3`, `todos`, `next contest`, `when does work end`, `days until 25 dec`, `continue`
+- Do things from search: `todo buy milk` adds a to-do, `note: call the bank` saves a note, `notes recipe` finds one, `work mode` switches mode
 - Instant answers as you type: sums (`12*8.5`, `15% of 240`), units (`5 km in miles`, `30 c to f`, `2 gb in mb`) and world time (`time in tokyo`). Press Enter to copy. Worked out on your computer, nothing is sent anywhere
 
 **Modes**

@@ -85,11 +85,13 @@ function score(app, q) {
   return i === q.length ? 30 : 0;                                   // letters in order
 }
 
-// findZone(name) finds a city's time zone, for "time in tokyo".
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone }) {
+// findZone(name) finds a city's time zone; getData() is the snapshot of your day that answers read
+// (see js/assist.js); onNeed(part) loads a missing part of it and calls refresh(); onAction(act) runs
+// an answer's action (add a to-do, save a note, switch mode…).
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), findZone, getData, onNeed, onAction }) {
   root.innerHTML = `
     <div class="sr-results" id="srResults" aria-live="polite">
-      <button type="button" class="sr-answer" hidden><span class="sr-ans-detail"></span><span class="sr-ans-value"></span><span class="sr-ans-copy">${ICON.copy}<span>Copy</span></span></button>
+      <button type="button" class="sr-answer" hidden><span class="sr-ans-detail"></span><span class="sr-ans-value"></span><span class="sr-ans-lines"></span><span class="sr-ans-copy">${ICON.copy}<span>Copy</span></span></button>
       <div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
     <div class="sr-bar">
@@ -183,7 +185,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function update() {
     const q = input.value.trim().toLowerCase();
     const key = q;
-    ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone }) : null;
+    ans = q && getOptions().answers !== false ? answer(input.value, { zone: findZone, data: getData?.() }) : null;
+    if (ans?.need) onNeed?.(ans.need); // loads it, then refresh() asks again
     // An answer replaces app matches: "5 km in mi" shouldn't half-match an app's letters.
     matches = q && !ans && !parseBang(q) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))
@@ -196,10 +199,18 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     root.classList.toggle('has-results', matches.length > 0 || !!ans);
     ansBtn.hidden = !ans;
     appsLabel.hidden = !matches.length;
+    root.classList.toggle('ans-wait', !!ans?.need);
     if (ans) {
       ansBtn.querySelector('.sr-ans-detail').textContent = ans.detail;
       ansBtn.querySelector('.sr-ans-value').textContent = ans.value;
-      ansBtn.title = `Copy ${ans.copy}`;
+      const lines = ansBtn.querySelector('.sr-ans-lines');
+      lines.replaceChildren(...(ans.lines || []).map((t) => Object.assign(document.createElement('span'), { textContent: t })));
+      lines.hidden = !ans.lines?.length;
+      const chip = ansBtn.querySelector('.sr-ans-copy');
+      chip.hidden = !canEnter(ans);
+      chip.lastElementChild.textContent = chipOf(ans);
+      chip.firstElementChild.outerHTML = ICON[ans.act || ans.url ? 'arrow' : 'copy'];
+      ansBtn.title = ans.act || ans.url ? cap(ans.enter) : canEnter(ans) ? `Copy ${ans.copy}` : '';
     }
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
@@ -243,9 +254,11 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
         : 'No shortcut by that name';
       return;
     }
-    if (ans) {
-      hint.innerHTML = `Press <kbd>Enter</kbd> to copy <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
-      hint.querySelector('b').textContent = ans.copy;
+    if (ans && canEnter(ans)) {
+      const copying = !ans.act && !ans.url;
+      hint.innerHTML = `Press <kbd>Enter</kbd> to ${copying ? 'copy' : '<span></span>'}${copying ? ' <b></b>' : ''}<span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
+      if (copying) hint.querySelector('b').textContent = ans.copy.split('\n')[0].slice(0, 40);
+      else hint.querySelector('span').textContent = ans.enter;
       return;
     }
     const app = matches[sel];
@@ -255,7 +268,16 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     if (app) hint.querySelector('b').textContent = app.name;
   }
 
-  /* ---------- copy an answer ---------- */
+  /* ---------- use an answer: run its action, open its page or copy it ---------- */
+  const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+  const canEnter = (a) => !a.need && !!(a.act || a.url || a.copy);
+  const chipOf = (a) => a.chip || 'Copy';
+  function useAnswer() {
+    if (!ans || !canEnter(ans)) return;
+    if (ans.act) { const act = ans.act; close(true); input.blur(); onAction?.(act); return; }
+    if (ans.url) return go(ans.url);
+    copyAnswer();
+  }
   async function copyAnswer() {
     if (!ans?.copy) return;
     try { await navigator.clipboard.writeText(ans.copy); } catch { return; } // no clipboard: nothing to say
@@ -264,11 +286,11 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => {
       root.classList.remove('copied');
-      ansBtn.querySelector('.sr-ans-copy span').textContent = 'Copy';
+      if (ans) ansBtn.querySelector('.sr-ans-copy span').textContent = chipOf(ans);
     }, 1400);
   }
   ansBtn.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
-  ansBtn.addEventListener('click', copyAnswer);
+  ansBtn.addEventListener('click', useAnswer);
 
   /* ---------- go ---------- */
   function go(url) {
@@ -291,7 +313,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const app = matches[sel];
-      if (ans && !ev.shiftKey) copyAnswer();
+      if (ans && !ev.shiftKey && (canEnter(ans) || ans.need)) useAnswer(); // still loading: Enter waits
       else if (app && !ev.shiftKey) go(app.url); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();

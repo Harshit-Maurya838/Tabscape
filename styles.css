@@ -1392,7 +1392,7 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 .sr-label[hidden] { display: none; }
 /* Instant answer: the result big, what it answers small above it, Copy on the right */
 .sr-answer {
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "detail copy" "value copy"; align-items: center;
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "detail copy" "value copy" "lines copy"; align-items: center;
   column-gap: 12px; width: 100%; padding: 8px 10px 9px 12px; border: 0; border-radius: 14px;
   background: none; color: #fff; cursor: pointer; text-align: left; transition: background .2s;
 }
@@ -1414,8 +1414,20 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 }
 .sr-answer:hover .sr-ans-copy { background: rgba(255,255,255,.15); color: #fff; }
 .search.copied .sr-ans-copy { background: #fff; color: #0d1214; }
+.sr-ans-copy[hidden], .sr-ans-lines[hidden] { display: none; }
+/* Answers about your day: a short list under the answer (to-dos, events, notes) */
+.sr-ans-lines { grid-area: lines; display: grid; gap: 3px; margin-top: 6px; min-width: 0; }
+.sr-ans-lines span {
+  font: 500 13px/1.35 Inter, system-ui, sans-serif; color: rgba(255,255,255,.72);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-lines span::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.4); margin: 0 8px 2px 2px; vertical-align: middle; }
+/* still loading: the answer line breathes quietly */
+.search.ans-wait .sr-ans-value { font-size: 17px; color: rgba(255,255,255,.6); animation: srWait 1.4s ease-in-out infinite; }
+@keyframes srWait { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   .sr-answer, .sr-ans-copy { transition: none; }
+  .search.ans-wait .sr-ans-value { animation: none; }
 }
 .sr-apps { display: flex; gap: 4px; flex-wrap: wrap; }
 .sr-app {
