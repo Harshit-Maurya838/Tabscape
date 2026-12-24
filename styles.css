@@ -3089,7 +3089,7 @@ body[data-bar="left"] .upd-note { left: calc(var(--tile) + var(--gap) * 2 + 40px
   width: 300px; padding: 12px 14px 10px;
   display: grid; gap: 8px;
   border-radius: 18px;
-  background: rgba(10, 14, 16, .78);
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
   border: 1px solid var(--stroke);
   backdrop-filter: blur(22px) saturate(150%);
   box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
