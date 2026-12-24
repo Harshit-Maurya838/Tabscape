@@ -12,9 +12,10 @@ import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widg
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
-import { setClock24 } from './timefmt.js';
+import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
+import { cleanSchedule, modeAt, periodKey, nextChange, MAX_SLOTS } from './automode.js';
 // Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
 // js/updater.js and js/unzip.js out (scripts/store-zip.sh), so the updater is only loaded elsewhere.
 const IS_STORE = !!globalThis.chrome?.runtime?.getManifest?.().update_url;
@@ -181,6 +182,8 @@ function normalize(st) {
     swapSettings(st, st.settingsMode, st.activeProfile);
   }
   if (st.settings.splitModes) st.settingsMode = st.activeProfile;
+  // Switch by time of day lives on the state, not in settings, so "Separate setups" never swaps it.
+  st.autoMode = cleanSchedule(st.autoMode, st.profiles.map((p) => p.id));
   loadClock(st);
   return st;
 }
@@ -355,6 +358,7 @@ function tick() {
     lastMinute = key;
     clockEl.textContent = `${hh}:${m}`;
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    if (booted) checkAutoMode();
     document.title = 'New Tab';
     if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
   }
@@ -1693,13 +1697,24 @@ const SETTINGS = [
     summary: () => {
       if (!modesOn()) return 'One mode';
       const n = state.profiles.length;
-      return `${n} modes · ${state.settings.splitModes ? 'separate setups' : 'shared setup'}`;
+      return `${n} modes · ${state.autoMode.on ? 'by time of day' : state.settings.splitModes ? 'separate setups' : 'shared setup'}`;
     },
     items: [
       {
         type: 'toggle', key: 'modesOn', label: 'Mode switcher',
         hint: () => (modesOn() ? 'Switch between Chill, Work and any extra modes from the top left' : `Off: one mode, using your ${profile().name} apps and wallpaper`),
         onChange: () => { renderProfiles(); syncAdvanced(); renderContinue(); applyWallpaper(); },
+      },
+      {
+        type: 'toggle', label: 'Switch by time of day', when: modesOn,
+        hint: () => (state.autoMode.on ? 'Changes mode by itself at these times. A mode you pick stays until the next change' : 'Off: you switch modes yourself'),
+        get: () => !!state.autoMode.on,
+        set: (v) => { state.autoMode.on = v; if (v) state.autoModeKey = null; save(); },
+      },
+      {
+        type: 'custom', when: () => modesOn() && state.autoMode.on,
+        render: renderSchedule,
+        refresh: (el) => { if (!el.contains(document.activeElement)) renderSchedule(el); },
       },
       {
         type: 'custom', advanced: true, when: modesOn,
@@ -1910,7 +1925,7 @@ function openSettings() {
 function closeSettings() {
   if (!sdlg.open || !sdlg.classList.contains('in')) return;
   sdlg.classList.remove('in');
-  const done = () => { if (!sdlg.classList.contains('in')) sdlg.close(); };
+  const done = () => { if (!sdlg.classList.contains('in') && sdlg.open) { sdlg.close(); checkAutoMode(); } };
   sdlg.addEventListener('transitionend', done, { once: true });
   setTimeout(done, 480);
 }
@@ -1943,6 +1958,7 @@ function renderModeList() {
       if (state.activeProfile === p.id) await switchMode('chill');
       state.profiles = state.profiles.filter((x) => x !== p);
       delete state.modeSettings?.[p.id];
+      state.autoMode = cleanSchedule(state.autoMode, state.profiles.map((x) => x.id)); // its times go too
       await store.remove(p.apps.map((a) => 'icon:' + a.id));
       save(); renderProfiles(); settingsUI.refresh();
     });
@@ -1985,6 +2001,144 @@ async function addPresetMode(pre) {
   if (state.activeProfile !== id) return;
   if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); }
   for (const t of pre.widgets) widgets.add(t);
+}
+
+/* ======================= switch by time of day ======================= */
+
+// The schedule itself (and its tests) is in js/automode.js. Here: when to apply it, and its settings.
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const modeName = (id) => state.profiles.find((p) => p.id === id)?.name || 'Mode';
+
+/** The mode to switch to now, once per scheduled stretch, or null. */
+function autoTarget(now = new Date()) {
+  const am = state.autoMode;
+  if (!am?.on || !modesOn()) return null;
+  const mode = modeAt(am, now);
+  if (!mode || !state.profiles.some((p) => p.id === mode)) return null;
+  const key = periodKey(am, now);
+  return key === state.autoModeKey ? null : { mode, key };
+}
+
+/** On a new tab, start straight in the scheduled mode (no switch animation). True if state changed. */
+function autoModeAtBoot() {
+  const t = autoTarget();
+  if (!t) return false;
+  state.autoModeKey = t.key;
+  if (t.mode !== state.activeProfile) {
+    const prev = state.activeProfile;
+    stashClock();
+    state.activeProfile = t.mode;
+    if (state.settings.splitModes) swapSettings(state, prev, t.mode);
+    loadClock();
+  }
+  return true;
+}
+
+/** Each minute (and when the tab comes back): switch if a new stretch has begun. Never mid-typing. */
+function checkAutoMode() {
+  if (!state || switching || sdlg.open || document.querySelector('dialog[open]')) return;
+  const a = document.activeElement;
+  if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return; // tries again next minute
+  const t = autoTarget();
+  if (!t) return;
+  state.autoModeKey = t.key;
+  if (t.mode === state.activeProfile) save();
+  else switchMode(t.mode);
+}
+
+function whenLabel(at, now) {
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+  const t = fmtTime(at);
+  return days === 0 ? t : days === 1 ? `tomorrow ${t}` : `${DAY_NAMES[at.getDay()]} ${t}`;
+}
+function scheduleStatus() {
+  const am = state.autoMode, now = new Date();
+  const cur = modeAt(am, now), next = nextChange(am, now);
+  if (!cur && !next) return 'Add a time to get started';
+  const a = cur ? `${modeName(cur)} now` : 'No mode set for now';
+  if (!next) return a;
+  return `${a} · ${next.mode ? modeName(next.mode) : 'Your choice'} from ${whenLabel(next.at, now)}`;
+}
+
+function renderSchedule(el) {
+  const am = state.autoMode;
+  el.classList.add('am-custom');
+  el.innerHTML = `<div class="s-label"><div class="s-title">Schedule</div><div class="s-hint am-status"></div></div>
+    <div class="am-list"></div>
+    <div class="am-foot"><button type="button" class="btn sm ghost am-add"></button>
+      <label class="am-other"><span>Other times</span></label></div>`;
+  const status = () => { el.querySelector('.am-status').textContent = scheduleStatus(); };
+  const changed = () => { save(); status(); };
+  const modeSelect = (value, onPick, extra = []) => {
+    const sel = document.createElement('select');
+    sel.className = 's-select am-sel';
+    for (const [v, label] of [...extra, ...state.profiles.map((p) => [p.id, p.name])]) {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      sel.append(o);
+    }
+    sel.value = value;
+    sel.addEventListener('change', () => onPick(sel.value));
+    return sel;
+  };
+  const list = el.querySelector('.am-list');
+  am.slots.forEach((slot, i) => {
+    const row = document.createElement('div');
+    row.className = 'am-slot';
+    const line = document.createElement('div');
+    line.className = 'am-line';
+    const sel = modeSelect(slot.mode, (v) => { slot.mode = v; changed(); });
+    sel.setAttribute('aria-label', 'Mode');
+    const time = (key, label) => {
+      const t = document.createElement('input');
+      t.type = 'time'; t.className = 's-input am-time'; t.value = slot[key]; t.required = true;
+      t.setAttribute('aria-label', label);
+      t.addEventListener('change', () => {
+        if (/^\d\d:\d\d$/.test(t.value)) { slot[key] = t.value; changed(); } else t.value = slot[key];
+      });
+      return t;
+    };
+    const to = document.createElement('span');
+    to.className = 'am-to'; to.textContent = 'to';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'am-del'; del.innerHTML = X_ICON;
+    del.setAttribute('aria-label', 'Remove this time');
+    del.addEventListener('click', () => { am.slots.splice(i, 1); save(); renderSchedule(el); });
+    line.append(sel, time('from', 'From'), to, time('to', 'To'), del);
+    const days = document.createElement('div');
+    days.className = 'am-days';
+    days.setAttribute('role', 'group');
+    days.setAttribute('aria-label', 'Days');
+    for (const d of DAY_ORDER) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = DAY_NAMES[d].slice(0, 2);
+      b.title = DAY_NAMES[d];
+      b.setAttribute('aria-pressed', String(slot.days.includes(d)));
+      b.addEventListener('click', () => {
+        slot.days = slot.days.includes(d) ? slot.days.filter((x) => x !== d) : [...slot.days, d].sort((x, y) => x - y);
+        b.setAttribute('aria-pressed', String(slot.days.includes(d)));
+        changed();
+      });
+      days.append(b);
+    }
+    row.append(line, days);
+    list.append(row);
+  });
+  const add = el.querySelector('.am-add');
+  const full = am.slots.length >= MAX_SLOTS;
+  add.textContent = full ? `You have ${MAX_SLOTS} times` : 'Add a time';
+  add.disabled = full;
+  add.addEventListener('click', () => {
+    const mode = state.profiles.find((p) => p.id !== am.otherwise)?.id || state.profiles[0].id;
+    am.slots.push({ mode, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' });
+    save(); renderSchedule(el);
+  });
+  const other = modeSelect(am.otherwise, (v) => { am.otherwise = v; changed(); }, [['', 'Leave as is']]);
+  other.setAttribute('aria-label', 'Mode at other times');
+  el.querySelector('.am-other').append(other);
+  status();
 }
 
 /* ============================ wallpaper ============================ */
@@ -2975,7 +3129,8 @@ async function boot() {
   const got = await store.get('state');
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   state = normalize(got.state?.profiles ? got.state : freshState());
-  if (state !== got.state || firstNotes) await store.set({ state });
+  const scheduled = autoModeAtBoot();
+  if (state !== got.state || firstNotes || scheduled) await store.set({ state });
   // Load every mode's icons before widgets draw, so app folders show real icons, not letters.
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;
@@ -3012,6 +3167,8 @@ async function boot() {
   };
   addEventListener('hashchange', notesFromHash);
   notesFromHash();
+  // A tab left open overnight catches up as soon as you look at it again.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAutoMode(); });
   // Keep several open tabs in sync, and pick up Prime Video progress live.
   store.onChange(async (changes) => {
     if (Object.keys(changes).some((k) => k.startsWith('watch:') && k !== 'watch:netflix-art')) renderContinue();
