@@ -12,8 +12,9 @@ import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
-import { setClock24 } from './timefmt.js';
+import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
+import { PARTS, partAt, cleanWallTimes, wallForTime, forgetWall } from './daypart.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
 // Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
 // js/updater.js and js/unzip.js out (scripts/store-zip.sh), so the updater is only loaded elsewhere.
@@ -357,6 +358,7 @@ function tick() {
     dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     document.title = 'New Tab';
     if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
+    if (booted && !switching) wallToTime();
   }
   setTimeout(tick, 1000 - now.getMilliseconds() + 5);
 }
@@ -499,6 +501,8 @@ async function switchMode(id) {
   const prev = state.activeProfile;
   stashClock();
   state.activeProfile = id;
+  const timed = wallForTime(profile().wallTimes);
+  if (timed) profile().wallpaper = timed; // its clock loads just below
   if (state.settings.splitModes) swapSettings(state, prev, id);
   loadClock();
   document.body.dataset.mode = id;
@@ -1466,12 +1470,12 @@ const SETTINGS = [
     id: 'wallpaper',
     title: 'Wallpaper',
     icon: ICON.wallpaper,
-    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${state.settings.wallBlur ? ' · blurred' : ''}`,
+    summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${timeWalls() ? ' · changes with the time' : ''}${state.settings.wallBlur ? ' · blurred' : ''}`,
     items: [
       {
         type: 'custom',
-        render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-grid" id="wallGrid"></div>'; },
-        refresh: () => { $('#wallFor').textContent = modesOn() ? `Wallpaper for ${profile().name} mode` : 'Wallpaper'; renderWallGrid(); },
+        render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-times" id="wallTimes"></div><div class="wall-grid" id="wallGrid"></div>'; },
+        refresh: () => { $('#wallFor').textContent = modesOn() ? `Wallpaper for ${profile().name} mode` : 'Wallpaper'; renderWallTimes(); renderWallGrid(); },
       },
       {
         type: 'custom',
@@ -2257,8 +2261,50 @@ function useWallpaper(id) {
   applyWallpaper(null, { rise: true });
 }
 
+// Wallpaper by time of day (js/daypart.js): when the part of the day changes, the mode's
+// wallpaper for it fades in the usual way, with the clock you set for that picture.
+function wallToTime() {
+  const id = wallForTime(profile().wallTimes);
+  if (id && id !== wallKey(profile())) useWallpaper(id);
+}
+
 /* wallpaper settings */
 let thumbUrls = [];
+let wallPart = null; // which part of the day the picker is choosing for (null = the current one)
+const timeWalls = () => !!profile().wallTimes?.on;
+function renderWallTimes() {
+  const box = $('#wallTimes');
+  if (!box) return;
+  const wt = cleanWallTimes(profile().wallTimes);
+  const now = partAt();
+  const sel = wallPart || now;
+  box.innerHTML = `
+    <label class="s-toggle-wrap wt-row"><div class="s-label"><div class="s-title">Change with time of day</div>
+      <div class="s-hint">${wt.on ? 'Morning, day, evening and night each have their own' : 'A different wallpaper for each part of the day'}</div></div>
+      <input type="checkbox" class="toggle" ${wt.on ? 'checked' : ''}></label>
+    ${wt.on ? `<div class="s-seg wt-parts" role="radiogroup" aria-label="Choose a wallpaper for">${PARTS.map((p) =>
+      `<button type="button" role="radio" data-part="${p.id}" aria-checked="${p.id === sel}">${p.label}${p.id === now ? '<i class="wt-now" title="Now"></i>' : ''}</button>`).join('')}</div>
+    <div class="s-hint wt-hint">${PARTS.find((p) => p.id === sel).label} from ${fmtTime(new Date(2000, 0, 1, PARTS.find((p) => p.id === sel).from), { minutes: 'auto' })}. Pick its wallpaper below.</div>` : ''}`;
+}
+document.addEventListener('change', (e) => {
+  if (!e.target.closest('#wallTimes') || e.target.type !== 'checkbox') return;
+  const p = profile();
+  p.wallTimes = { ...cleanWallTimes(p.wallTimes), on: e.target.checked };
+  wallPart = null;
+  save();
+  wallToTime();
+  renderWallTimes();
+  renderWallGrid();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#wallTimes [data-part]');
+  if (!b) return;
+  wallPart = b.dataset.part;
+  renderWallTimes();
+  renderWallGrid();
+});
+// The wallpaper the grid shows as chosen: the picked part of the day's, or the one on screen.
+const gridPick = () => (timeWalls() ? cleanWallTimes(profile().wallTimes)[wallPart || partAt()] : profile().wallpaper || 'builtin');
 async function renderWallGrid() {
   const grid = $('#wallGrid');
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
@@ -2272,7 +2318,7 @@ async function renderWallGrid() {
     b.type = 'button';
     b.className = 'wall-item';
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id));
+    b.setAttribute('aria-checked', String(gridPick() === it.id));
     b.title = it.name;
     const im = document.createElement('img'); im.src = it.thumb; im.alt = '';
     const nm = document.createElement('span'); nm.className = 'wi-name'; nm.textContent = it.name;
@@ -2285,7 +2331,9 @@ async function renderWallGrid() {
         e.stopPropagation();
         if (!(await uiConfirm({ title: `Delete “${it.name}”?`, message: 'Modes using it switch back to Mountains.', confirmLabel: 'Delete wallpaper', danger: true }))) return;
         await deleteWallpaper(it.id);
-        for (const p of state.profiles) if (p.wallpaper === it.id) {
+        for (const p of state.profiles) {
+          if (p.wallTimes) p.wallTimes = forgetWall(p.wallTimes, it.id);
+          if (p.wallpaper !== it.id) continue;
           if (p.wallClocks) delete p.wallClocks[it.id];
           p.wallpaper = 'builtin';
         }
@@ -2297,8 +2345,14 @@ async function renderWallGrid() {
       b.append(x);
     }
     b.addEventListener('click', () => {
-      useWallpaper(it.id);
-      grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id && el === b)));
+      if (timeWalls()) {
+        // Choosing for a part of the day: saved for it, and shown now if that part is now.
+        const p = profile(), part = wallPart || partAt();
+        p.wallTimes = { ...cleanWallTimes(p.wallTimes), [part]: it.id };
+        save();
+        if (part === partAt()) useWallpaper(it.id);
+      } else useWallpaper(it.id);
+      grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String(el === b)));
     });
     grid.append(b);
   }
@@ -2972,6 +3026,8 @@ async function boot() {
   // Load every mode's icons before widgets draw, so app folders show real icons, not letters.
   await loadIcons(state.profiles.flatMap((p) => p.apps));
   document.body.dataset.mode = state.activeProfile;
+  const timed = wallForTime(profile().wallTimes);
+  if (timed && timed !== wallKey(profile())) { stashClock(); profile().wallpaper = timed; loadClock(); }
   applyTypeStyle();
   initSettings();
   applyWallpaper();
