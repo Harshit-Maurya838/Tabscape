@@ -4,12 +4,13 @@ import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
-import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
+import { fetchCurrent, searchCities, searchPlaces, currentPosition, iconSvg, describe } from './weather.js';
+import { readPlace, pickPlace, plainName } from './places.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
-import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
+import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
@@ -119,7 +120,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -1851,6 +1852,11 @@ const SETTINGS = [
         get: () => !!state.settings.searchNewTab, set: (v) => { state.settings.searchNewTab = v; save(); },
       },
       {
+        type: 'toggle', label: 'Instant answers', when: () => searchShown(),
+        hint: 'Sums, units and world time as you type, like 12*8 or 5 km in miles. Enter copies',
+        get: () => state.settings.searchAnswers !== false, set: (v) => { state.settings.searchAnswers = v; save(); }, onChange: () => searchUI.refresh(),
+      },
+      {
         type: 'toggle', label: 'Start typing anywhere', advanced: true, when: () => searchShown(),
         hint: 'Typing on the page jumps into search. / always works',
         get: () => state.settings.searchAnywhere !== false, set: (v) => { state.settings.searchAnywhere = v; save(); },
@@ -3165,6 +3171,43 @@ function watchCard(svc, rec) {
 
 /* ============================ search ============================ */
 
+// "time in …": cities, states and countries are answered from lists on this computer. Any other
+// place is looked up by name with the city search weather uses, once you stop typing for a moment.
+const placeHits = new Map(); // what was typed → { name, tz, exact, people }, or null when nothing was found
+let placeWanted = null, placeTimer = 0;
+function zoneOf(name, asked) {
+  const sure = findZone(name, { exact: true });
+  if (sure) return sure;
+  const key = plainName(name), hit = placeHits.get(key), guess = findZone(name); // "toky" → Tokyo
+  // Half-typed names are often tiny villages too: "toky" stays Tokyo unless a real town has that name.
+  if (hit && (!guess || (hit.exact && hit.people >= 5000))) return hit;
+  return asked && key.length >= 3 && !placeHits.has(key) ? { ...guess, look: name } : guess;
+}
+function wantPlace(name) {
+  if (name === placeWanted) return;
+  placeWanted = name;
+  clearTimeout(placeTimer);
+  if (name) placeTimer = setTimeout(findPlace, 400, name);
+}
+async function findPlace(name) {
+  const key = plainName(name);
+  let hit = null;
+  try {
+    for (const way of readPlace(name)) {
+      if (way.name.length < 2) continue;
+      const found = pickPlace(await searchPlaces(way.name), way);
+      hit = found?.exact ? found : hit || found; // a loose match only if nothing fits better
+      if (hit?.exact) break;
+    }
+  } catch (err) {
+    note('place time', err);
+    setTimeout(() => placeHits.delete(key), 20e3); // offline, perhaps: worth another try later
+  }
+  placeHits.set(key, hit);
+  if (placeWanted === name) placeWanted = null;
+  searchUI.refresh();
+}
+
 const searchEl = $('#search');
 let tabEngine = null;
 const searchUI = createSearch({
@@ -3176,6 +3219,8 @@ const searchUI = createSearch({
     return order.flatMap((p) => p.apps).filter((a) => (seen.has(a.url) ? false : seen.add(a.url)));
   },
   iconFor: (a) => iconSrc(a),
+  findZone: zoneOf,
+  onPlace: wantPlace,
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
   getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
@@ -3184,6 +3229,7 @@ const searchUI = createSearch({
     newTab: !!state?.settings?.searchNewTab,
     anywhere: state?.settings?.searchAnywhere !== false,
     hints: state?.settings?.searchHints !== false,
+    answers: state?.settings?.searchAnswers !== false,
   }),
 });
 function applySearchOn() {

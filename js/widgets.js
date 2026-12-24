@@ -21,6 +21,7 @@ import { extraWidgets } from './widgets-more.js';
 import { teamWidgets } from './team-widgets.js';
 import { googleWidgets } from './google-widget.js';
 import { fmtTime, use24 } from './timefmt.js';
+import { plainName, regionZone } from './places.js';
 import { tidyHints } from './settings-ui.js';
 
 // Widgets have no name heading unless their type asks for one (showName: true, e.g. To-do).
@@ -988,6 +989,36 @@ function zoneList() {
     ALL_ZONES = [...CITIES, ...zones.filter((tz) => tz.includes('/') && !seen.has(tz)).map((tz) => [tz.split('/').pop().replace(/_/g, ' '), tz])];
   }
   return ALL_ZONES;
+}
+// Country names people type for "time in …" (search's instant answers), where one zone fits.
+const ZONE_ALIASES = {
+  india: 'Asia/Kolkata', japan: 'Asia/Tokyo', uk: 'Europe/London', england: 'Europe/London', china: 'Asia/Shanghai',
+  uae: 'Asia/Dubai', germany: 'Europe/Berlin', france: 'Europe/Paris', italy: 'Europe/Rome', spain: 'Europe/Madrid',
+  nepal: 'Asia/Kathmandu', pakistan: 'Asia/Karachi', bangladesh: 'Asia/Dhaka', korea: 'Asia/Seoul', 'south korea': 'Asia/Seoul',
+  'new zealand': 'Pacific/Auckland', nz: 'Pacific/Auckland', netherlands: 'Europe/Amsterdam', egypt: 'Africa/Cairo',
+  'saudi arabia': 'Asia/Riyadh', thailand: 'Asia/Bangkok', philippines: 'Asia/Manila', ireland: 'Europe/Dublin',
+  sf: 'America/Los_Angeles', 'san francisco': 'America/Los_Angeles', nyc: 'America/New_York', la: 'America/Los_Angeles',
+  bangalore: 'Asia/Kolkata', bengaluru: 'Asia/Kolkata', mumbai: 'Asia/Kolkata', 'new delhi': 'Asia/Kolkata', kolkata: 'Asia/Kolkata',
+  utc: 'UTC', gmt: 'UTC',
+};
+/** A city, state, country or zone name → { name, tz }, or null. Exact names first, then (unless
+    only exact ones will do) a clear prefix. */
+export function findZone(text, { exact = false } = {}) {
+  const q = plainName(text);
+  if (!q) return null;
+  if (ZONE_ALIASES[q]) {
+    const tz = ZONE_ALIASES[q];
+    const name = q.length <= 3 ? q.toUpperCase() : q.replace(/\b\w/g, (c) => c.toUpperCase()); // "UK", "New Zealand"
+    return { name, tz };
+  }
+  const list = zoneList();
+  const named = ([name, tz]) => ({ name, tz });
+  const hit = list.find(([n]) => plainName(n) === q) || list.find(([, tz]) => plainName(tz.replace(/_/g, ' ')) === q);
+  if (hit) return named(hit);
+  const region = regionZone(q);
+  if (region || exact) return region;
+  const near = q.length >= 3 ? list.find(([n]) => plainName(n).startsWith(q)) : null;
+  return near ? named(near) : null;
 }
 function findCities(text, taken) {
   const q = text.trim().toLowerCase();

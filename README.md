@@ -67,6 +67,7 @@ A few ideas guide every decision:
 - One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
 - Developer shortcuts: `!so`, `!mdn`, `!gh`, `!cf 1520A`, `!lc two-sum`, `!gfg`, `!cpp`, `!py`, `!java`, `!npm`, `!yt`, `!w`
 - Start typing anywhere on the page to search
+- Instant answers as you type: sums (`12*8.5`, `15% of 240`), units (`5 km in miles`, `30 c to f`, `2 gb in mb`) and world time (`time in tokyo`, `time in california`, or any town, like `time in sehore`). Press Enter to copy. Worked out on your computer; only a town it doesn't know is looked up by name with Open-Meteo
 
 **Modes**
 - Chill and Work (and more), each with its own apps, wallpaper and clock
@@ -164,7 +165,7 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 - **Keep watching** reads only the title, episode, poster and progress from the video player on Prime Video, Netflix and JioHotstar, and saves them on this computer. Turning it off deletes what was saved.
 - **Gmail accounts** reads Gmail's own inbox feed (`mail.google.com/mail/u/0/feed/atom`, `/u/1`, …) with your browser's existing Gmail sign-in, to learn which email is at each number. Nothing else is used, and the list is kept on this computer and left out of backups.
 - **Update check:** once a day Tabscape asks GitHub (`api.github.com`) for the latest release, to tell you when a new version is out. It sends nothing about you, and you can turn it off in **Settings → About**.
-- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the depth model from Hugging Face when you choose to download it, the services you connect in widgets (Google Calendar, Outlook or iCloud calendar links, GitHub, Pinterest), and the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder if you add the Coding contests widget. Tokens for those stay on this computer and are left out of backups.
+- **Network requests** are made only for what you use: app icons (from the sites themselves, the App Store, or Brandfetch if you add a key), weather from [Open-Meteo](https://open-meteo.com/), the town's name (also Open-Meteo) when you search for the time in a place Tabscape doesn't know, the depth model from Hugging Face when you choose to download it, the services you connect in widgets (Google Calendar, Outlook or iCloud calendar links, GitHub, Pinterest), and the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder if you add the Coding contests widget. Tokens for those stay on this computer and are left out of backups.
 
 ### Why it asks for these permissions
 
