@@ -4,7 +4,8 @@ import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
-import { fetchCurrent, fetchForecast, searchCities, currentPosition, iconSvg, describe } from './weather.js';
+import { fetchCurrent, fetchForecast, searchCities, searchPlaces, currentPosition, iconSvg, describe } from './weather.js';
+import { readPlace, pickPlace, plainName } from './places.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { initFeedback } from './feedback.js';
@@ -2984,6 +2985,43 @@ store.onChange((changes) => {
   if (Object.keys(changes).some((k) => k.startsWith('watch:'))) delete assistParts.watch;
 });
 
+// "time in …": cities, states and countries are answered from lists on this computer. Any other
+// place is looked up by name with the city search weather uses, once you stop typing for a moment.
+const placeHits = new Map(); // what was typed → { name, tz, exact, people }, or null when nothing was found
+let placeWanted = null, placeTimer = 0;
+function zoneOf(name, asked) {
+  const sure = findZone(name, { exact: true });
+  if (sure) return sure;
+  const key = plainName(name), hit = placeHits.get(key), guess = findZone(name); // "toky" → Tokyo
+  // Half-typed names are often tiny villages too: "toky" stays Tokyo unless a real town has that name.
+  if (hit && (!guess || (hit.exact && hit.people >= 5000))) return hit;
+  return asked && key.length >= 3 && !placeHits.has(key) ? { ...guess, look: name } : guess;
+}
+function wantPlace(name) {
+  if (name === placeWanted) return;
+  placeWanted = name;
+  clearTimeout(placeTimer);
+  if (name) placeTimer = setTimeout(findPlace, 400, name);
+}
+async function findPlace(name) {
+  const key = plainName(name);
+  let hit = null;
+  try {
+    for (const way of readPlace(name)) {
+      if (way.name.length < 2) continue;
+      const found = pickPlace(await searchPlaces(way.name), way);
+      hit = found?.exact ? found : hit || found; // a loose match only if nothing fits better
+      if (hit?.exact) break;
+    }
+  } catch (err) {
+    note('place time', err);
+    setTimeout(() => placeHits.delete(key), 20e3); // offline, perhaps: worth another try later
+  }
+  placeHits.set(key, hit);
+  if (placeWanted === name) placeWanted = null;
+  searchUI.refresh();
+}
+
 const searchEl = $('#search');
 let tabEngine = null;
 const searchUI = createSearch({
@@ -2995,7 +3033,8 @@ const searchUI = createSearch({
     return order.flatMap((p) => p.apps).filter((a) => (seen.has(a.url) ? false : seen.add(a.url)));
   },
   iconFor: (a) => iconSrc(a),
-  findZone,
+  findZone: zoneOf,
+  onPlace: wantPlace,
   getData: () => (state ? assistData() : {}),
   onNeed: needAssist,
   onAction: (act) => runAssistAction(act).catch((err) => note('answer action', err)),
