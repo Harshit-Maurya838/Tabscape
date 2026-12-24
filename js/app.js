@@ -3250,6 +3250,7 @@ function updateWidgetBounds() {
 addEventListener('resize', updateWidgetBounds);
 const boundsWatcher = new ResizeObserver(updateWidgetBounds);
 boundsWatcher.observe(dockStack);
+boundsWatcher.observe(dock); // on the top or a side it isn't in dockStack
 // Opening a tab: the widgets are placed once, with everything around them ready, then fade in.
 let widgetsShown = false;
 function showWidgetsFirst() {
@@ -3290,10 +3291,12 @@ const widgets = createWidgetLayer({
     // A bar on the top or a side takes that strip, so widgets stay clear of it.
     const pos = normalizeBarPos(state.settings.barPos);
     if (pos !== 'bottom') {
-      const d = dock.getBoundingClientRect();
-      if (pos === 'top') b.top = Math.max(b.top, d.bottom + 14);
-      if (pos === 'left') b.left = Math.max(b.left, d.right + 14);
-      if (pos === 'right') b.right = Math.min(b.right, d.left - 14);
+      // Its resting place (offsets), not its rect: that is somewhere else while the bar is dragged or gliding.
+      const home = $('#dockHome').getBoundingClientRect();
+      const x = home.left + dock.offsetLeft, y = home.top + dock.offsetTop;
+      if (pos === 'top') b.top = Math.max(b.top, y + dock.offsetHeight + 14);
+      if (pos === 'left') b.left = Math.max(b.left, x + dock.offsetWidth + 14);
+      if (pos === 'right') b.right = Math.min(b.right, x - 14);
     }
     return b;
   },
