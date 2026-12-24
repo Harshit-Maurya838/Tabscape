@@ -1360,6 +1360,34 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
 .sr-results { left: 50%; translate: -50% 0; width: min(600px, 90vw); padding: 12px 12px 10px; transform-origin: 50% 100%; }
 .search.open.has-results:not(.menu-open) .sr-results { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: 0s; }
 .sr-label { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.55); margin: 0 6px 8px; }
+.sr-label[hidden] { display: none; }
+/* Instant answer: the result big, what it answers small above it, Copy on the right */
+.sr-answer {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "detail copy" "value copy"; align-items: center;
+  column-gap: 12px; width: 100%; padding: 8px 10px 9px 12px; border: 0; border-radius: 14px;
+  background: none; color: #fff; cursor: pointer; text-align: left; transition: background .2s;
+}
+.sr-answer[hidden] { display: none; }
+.sr-answer:hover { background: rgba(255,255,255,.07); }
+.sr-answer:not([hidden]) + .sr-label:not([hidden]) { margin-top: 10px; }
+.sr-ans-detail {
+  grid-area: detail; font: 500 12.5px Inter, system-ui, sans-serif; color: rgba(255,255,255,.55);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-value {
+  grid-area: value; font: 600 26px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sr-ans-copy {
+  grid-area: copy; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.09); color: rgba(255,255,255,.78); font: 600 12px Inter, system-ui, sans-serif;
+  transition: background .2s, color .2s;
+}
+.sr-answer:hover .sr-ans-copy { background: rgba(255,255,255,.15); color: #fff; }
+.search.copied .sr-ans-copy { background: #fff; color: #0d1214; }
+@media (prefers-reduced-motion: reduce) {
+  .sr-answer, .sr-ans-copy { transition: none; }
+}
 .sr-apps { display: flex; gap: 4px; flex-wrap: wrap; }
 .sr-app {
   display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78px;

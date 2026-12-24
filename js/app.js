@@ -8,7 +8,7 @@ import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from '
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { initFeedback } from './feedback.js';
-import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
+import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
@@ -112,7 +112,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -1565,6 +1565,11 @@ const SETTINGS = [
         get: () => !!state.settings.searchNewTab, set: (v) => { state.settings.searchNewTab = v; save(); },
       },
       {
+        type: 'toggle', label: 'Instant answers', when: () => searchShown(),
+        hint: 'Sums, units and world time as you type, like 12*8 or 5 km in miles. Enter copies',
+        get: () => state.settings.searchAnswers !== false, set: (v) => { state.settings.searchAnswers = v; save(); }, onChange: () => searchUI.refresh(),
+      },
+      {
         type: 'toggle', label: 'Start typing anywhere', advanced: true, when: () => searchShown(),
         hint: 'Typing on the page jumps into search. / always works',
         get: () => state.settings.searchAnywhere !== false, set: (v) => { state.settings.searchAnywhere = v; save(); },
@@ -2723,6 +2728,7 @@ const searchUI = createSearch({
     return order.flatMap((p) => p.apps).filter((a) => (seen.has(a.url) ? false : seen.add(a.url)));
   },
   iconFor: (a) => iconSrc(a),
+  findZone,
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
   getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
@@ -2731,6 +2737,7 @@ const searchUI = createSearch({
     newTab: !!state?.settings?.searchNewTab,
     anywhere: state?.settings?.searchAnywhere !== false,
     hints: state?.settings?.searchHints !== false,
+    answers: state?.settings?.searchAnswers !== false,
   }),
 });
 function applySearchOn() {

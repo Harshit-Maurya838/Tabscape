@@ -67,6 +67,7 @@ A few ideas guide every decision:
 - One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
 - Developer shortcuts: `!so`, `!mdn`, `!gh`, `!cf 1520A`, `!lc two-sum`, `!gfg`, `!cpp`, `!py`, `!java`, `!npm`, `!yt`, `!w`
 - Start typing anywhere on the page to search
+- Instant answers as you type: sums (`12*8.5`, `15% of 240`), units (`5 km in miles`, `30 c to f`, `2 gb in mb`) and world time (`time in tokyo`). Press Enter to copy. Worked out on your computer, nothing is sent anywhere
 
 **Modes**
 - Chill and Work (and more), each with its own apps, wallpaper and clock
