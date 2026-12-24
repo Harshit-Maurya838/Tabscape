@@ -7,6 +7,7 @@ import {
 import { fetchCurrent, searchCities, currentPosition, iconSvg, describe } from './weather.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
+import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
@@ -65,6 +66,9 @@ const DEFAULT_SETTINGS = {
   clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
+  glassDepth: 50,          // Look: 0 clear – 100 dark glass; 50 is the original
+  glassTint: 'none',       // Look: 'none' | 'wall' (a little of the wallpaper's colour in the glass)
+  iconShape: 'rounded',    // Look: 'rounded' | 'circle' | 'square'
   clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
 };
 
@@ -226,6 +230,7 @@ function applyTypeStyle() {
   root.setProperty('--bar-scale', st.barScale / 100);
   placeBar();
   document.body.classList.toggle('clock-mini', !!st.clockMini);
+  applyLook();
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
@@ -1700,6 +1705,7 @@ const ICON = {
   wallpaper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-8 4 5 2.5-3L21 18z"/><circle cx="16.5" cy="7" r="1.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>',
+  look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M3.5 13.5c4-3 8.5-3 17 0" stroke-linecap="round"/></svg>',
   bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2.5"/><rect x="5" y="4" width="5" height="5" rx="1.5"/><rect x="14" y="4" width="5" height="5" rx="1.5"/></svg>',
   watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 20h8" stroke-linecap="round"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
@@ -1741,6 +1747,30 @@ const SETTINGS = [
         refresh: () => renderEngineRow(),
       },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
+    ],
+  },
+  {
+    id: 'look',
+    title: 'Look',
+    icon: ICON.look,
+    summary: () => `Glass ${state.settings.glassDepth ?? 50}${state.settings.glassTint === 'wall' ? ' · tinted' : ''} · ${{ rounded: 'Rounded', circle: 'Circle', square: 'Square' }[state.settings.iconShape] || 'Rounded'} icons`,
+    items: [
+      {
+        type: 'slider', key: 'glassDepth', label: 'Glass', min: 0, max: 100, step: 1,
+        hint: 'How see-through the bar, search and widgets are',
+        format: (v) => (+v === 50 ? 'Default' : +v < 50 ? 'Clearer' : 'Darker'), onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'glassTint', label: 'Tint',
+        hint: () => (state.settings.glassTint === 'wall' ? 'A little of the wallpaper’s colour in the glass' : 'Plain dark glass'),
+        options: [{ value: 'none', label: 'None' }, { value: 'wall', label: 'From wallpaper' }],
+        onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'iconShape', label: 'Icon shape',
+        options: [{ value: 'rounded', label: 'Rounded' }, { value: 'circle', label: 'Circle' }, { value: 'square', label: 'Square' }],
+        onChange: () => applyTypeStyle(),
+      },
     ],
   },
   {
@@ -2328,7 +2358,18 @@ let wallPalette = [];
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
   applyClockColor();
+  applyLook(); // a tinted glass follows the new wallpaper
   if (sdlg.open) settingsUI.refresh();
+}
+
+// Settings → Look: how see-through the glass is, an optional wallpaper tint, and icon shape.
+const ICON_ROUND = { rounded: 0.24, circle: 0.5, square: 0.14 };
+function applyLook() {
+  const st = state.settings, root = document.documentElement.style;
+  root.setProperty('--glass-k', glassStrength(st.glassDepth ?? 50).toFixed(3));
+  if (st.glassTint === 'wall' && wallPalette[0]) root.setProperty('--glass-tint', glassTint(wallPalette[0]));
+  else root.removeProperty('--glass-tint'); // each surface keeps its own dark colour
+  root.setProperty('--tile-round', ICON_ROUND[st.iconShape] ?? ICON_ROUND.rounded);
 }
 
 /** The clock's colour: Default (the usual soft white), Dark, a wallpaper colour, or your own. */
