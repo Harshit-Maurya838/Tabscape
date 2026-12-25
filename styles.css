@@ -965,6 +965,14 @@ dialog.settings .loc-line { display: flex; align-items: center; gap: 12px; }
 /* bar gliding to a new width when switching modes */
 .dock.gliding { transition: width .5s cubic-bezier(.2,.8,.2,1), opacity .6s var(--ease); overflow: hidden; }
 dialog.settings .wall-for { margin: 2px 0 8px; }
+/* Change with time of day (Settings → Wallpaper) */
+.wall-times { display: grid; gap: 8px; margin: 0 0 10px; }
+.wall-times .wt-row { padding: 2px 0; }
+.wall-times .wt-parts { justify-self: start; }
+.wall-times .wt-parts button { position: relative; }
+/* a small dot marks the part of the day it is now */
+.wt-now { position: absolute; top: 3px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .7; }
+.wall-times .wt-hint { margin: -2px 0 0 2px; }
 .sp-mode {
   display: inline-block; vertical-align: middle; margin-left: 8px;
   padding: 3px 9px; border-radius: 999px;
