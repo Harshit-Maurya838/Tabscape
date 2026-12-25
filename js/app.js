@@ -12,6 +12,8 @@ import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
+import { initJot } from './jot.js';
+import { fromBackup } from './reminders.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24, fmtTime } from './timefmt.js';
@@ -464,6 +466,7 @@ function fitTopbar() {
   };
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
+  const jotW = btn + btnGap; // the pencil button always shows
   const levels = mini
     ? [[], ['tb-compact'], ['tb-compact', 'tb-no-date'], ['tb-compact', 'tb-no-date', 'tb-no-night'],
       ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right']]
@@ -472,10 +475,10 @@ function fitTopbar() {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
     const nBtn = 1 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
-    if (!mini) return pad + left + room + right + pad <= W;
+    if (!mini) return pad + left + room + jotW + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
     if (lv.includes('tb-clock-right')) return true;
-    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - room;
+    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - jotW - room;
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
@@ -2141,8 +2144,8 @@ async function resetEverything() {
   location.reload();
 }
 /**
- * What a backup may restore, checked before anything is saved. Only three things come in: the
- * main state (apps, modes, widgets, settings), notes, and app icons. Everything else in the file
+ * What a backup may restore, checked before anything is saved. Only four things come in: the main
+ * state (apps, modes, widgets, settings), notes, reminders, and app icons. Everything else in the file
  * (update records, sign-ins, caches) is ignored: those belong to this computer only, and a file
  * from someone else must never be able to set them (e.g. where Update now downloads from).
  * Throws when the file isn't a usable backup, so a broken file can't leave the new tab blank.
@@ -2167,6 +2170,7 @@ function checkBackup(data) {
   if (obj(data.notes) && Array.isArray(data.notes.list)) {
     out.notes = { ...data.notes, list: data.notes.list.filter((n) => obj(n) && typeof n.id === 'string') };
   }
+  if (obj(data.reminders) && Array.isArray(data.reminders.list)) out.reminders = { list: fromBackup(data.reminders) };
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
@@ -3545,6 +3549,7 @@ async function boot() {
   if (timed && timed !== wallKey(profile())) { stashClock(); profile().wallpaper = timed; loadClock(); }
   applyTypeStyle();
   initSettings();
+  initJot({ btn: $('#jotBtn'), say: (t) => widgets.say(t) }); // the pencil button: quick notes and reminders
   applyWallpaper();
   applyNight();
   applyWidgetsShown();

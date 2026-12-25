@@ -8,7 +8,7 @@ Tabscape is a new tab page for Chrome and other Chromium browsers. It has no ser
 
 Everything Tabscape saves is stored only in your browser (`chrome.storage` and IndexedDB):
 
-- Your apps, modes, settings, widgets, notes, to-dos and wallpapers, including photos you add.
+- Your apps, modes, settings, widgets, notes, reminders, to-dos and wallpapers, including photos you add.
 - **Keep watching:** on Netflix, Prime Video and JioHotstar, Tabscape reads the title, episode, poster and progress of what is playing, so you can resume it from the new tab. Turning the feature off deletes what was saved.
 - **Gmail accounts:** Tabscape reads Gmail's own inbox feed using your browser's existing Google sign-in, only to learn which email addresses are signed in. Only the list of addresses is kept.
 - **Sign-in tokens** for widgets you connect (for example Pinterest) are kept on this computer and left out of backups.
