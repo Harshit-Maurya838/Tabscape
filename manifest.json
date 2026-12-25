@@ -59,8 +59,10 @@
     "geolocation",
     "identity",
     "alarms",
-    "notifications",
     "declarativeNetRequestWithHostAccess"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "https://mail.google.com/*",

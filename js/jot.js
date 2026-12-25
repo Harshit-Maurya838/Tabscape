@@ -1,7 +1,8 @@
 // Jot: the pencil button in the top bar. Type a line and it goes to Notes, or, with a time
 // ("call mum at 6pm", or a quick pick), it becomes a reminder. Reminders that are due show as a
-// quiet card under the top bar until you snooze or finish them; the background worker also
-// shows a notification when no new tab is open (js/background.js).
+// quiet card under the top bar until you snooze or finish them; if you allow notifications, the
+// background worker shows one too, so it arrives with no new tab open (js/background.js).
+import { note } from './quiet-errors.js';
 import * as store from './store.js';
 import { reducedMotion } from './motion.js';
 import { addNote, openNotes } from './notes.js';
@@ -20,6 +21,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
  */
 export function initJot({ btn, say }) {
   let list = [];
+  let asked = false;      // the browser's question about notifications was shown
+  let notifyOn = false;   // notifications are allowed
   let kind = 'auto';      // 'auto' follows the text; 'note' or 'remind' once picked by hand
   let pick = null;        // a quick pick's id, 'custom', or null (the time in the text, if any)
   let customAt = null;
@@ -43,6 +46,7 @@ export function initJot({ btn, say }) {
     <div class="jot-list-wrap" hidden>
       <div class="jot-head">Coming up</div>
       <ul class="jot-list"></ul>
+      <div class="jot-notify" hidden><span>These show in the new tab only</span><button type="button">Turn on notifications</button></div>
     </div>
     <div class="jot-foot"><span>Try “call mum at 6pm” or “tea in 20 min”</span><button type="button" class="jot-notes">Open Notes</button></div>`;
   document.body.append(panel);
@@ -51,6 +55,7 @@ export function initJot({ btn, say }) {
   const sayEl = panel.querySelector('.jot-say');
   const listWrap = panel.querySelector('.jot-list-wrap');
   const listEl = panel.querySelector('.jot-list');
+  const notifyEl = panel.querySelector('.jot-notify');
 
   const dueBox = document.createElement('div');
   dueBox.className = 'rem-due';
@@ -58,8 +63,12 @@ export function initJot({ btn, say }) {
   document.body.append(dueBox);
 
   /* ---------- data ---------- */
-  async function load() { list = cleanList((await store.get(KEY))[KEY]); }
-  const persist = () => store.set({ [KEY]: { list } });
+  async function load() {
+    const saved = (await store.get(KEY))[KEY];
+    list = cleanList(saved);
+    asked = saved?.asked === true;
+  }
+  const persist = () => store.set({ [KEY]: { list, asked } });
   function update(id, patch) {
     const r = list.find((x) => x.id === id);
     if (!r) return;
@@ -68,6 +77,20 @@ export function initJot({ btn, say }) {
     drawAll();
   }
   const remove = (id) => { list = list.filter((x) => x.id !== id); persist(); drawAll(); };
+
+  /* ---------- notifications (optional) ---------- */
+  const perms = typeof chrome !== 'undefined' ? chrome.permissions : null; // not there on a plain web page
+  const NOTIFY = { permissions: ['notifications'] };
+  async function checkNotify() {
+    try { notifyOn = !perms || await perms.contains(NOTIFY); } catch { notifyOn = true; } // can't ask here: don't offer it
+    notifyEl.hidden = notifyOn || !asked;
+  }
+  // The browser only shows its question right after a click or key press, so nothing may be
+  // awaited before this is called.
+  async function askNotify() {
+    try { await perms?.request(NOTIFY); } catch (err) { note('ask for notifications', err); }
+    checkNotify();
+  }
 
   /* ---------- the panel ---------- */
   function chosen() {
@@ -133,6 +156,7 @@ export function initJot({ btn, say }) {
     input.value = '';
     panel.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
+    checkNotify();
     drawList(); drawForm(); place();
     if (!reducedMotion()) panel.animate([{ opacity: 0, transform: 'translateY(-6px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
     input.focus();
@@ -152,7 +176,13 @@ export function initJot({ btn, say }) {
       if (!at) { drawForm(); return; }
       list.push({ id: uid(), text: text.slice(0, 160), at: +at, done: false });
       list.sort((a, b) => a.at - b.at);
-      await persist();
+      // The first reminder asks to show notifications, once. It's saved whatever the answer: the
+      // card in the new tab doesn't need them.
+      const first = !asked;
+      asked = true;
+      const saved = persist();
+      if (first) askNotify();
+      await saved;
       say(`Reminder set for ${fmtWhen(at)}`);
     }
     kind = 'auto'; pick = null; customAt = null;
@@ -180,6 +210,7 @@ export function initJot({ btn, say }) {
     if (chip) { kind = 'remind'; pick = chip.dataset.pick || null; drawForm(); input.focus(); return; }
     if (e.target.closest('.jot-save')) { save(); return; }
     if (e.target.closest('.jot-notes')) { close(); openNotes(); return; }
+    if (e.target.closest('.jot-notify button')) { askNotify(); return; }
     const li = e.target.closest('li[data-id]');
     if (li && e.target.closest('.jot-done')) update(li.dataset.id, { done: true, doneAt: Date.now() });
     else if (li && e.target.closest('.jot-del')) remove(li.dataset.id);

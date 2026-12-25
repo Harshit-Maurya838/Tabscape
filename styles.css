@@ -2991,6 +2991,10 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 .jot-list li:hover .jot-del, .jot-del:focus-visible { opacity: 1; }
 .jot-del:hover { color: #fff; background: rgba(255,255,255,.1); }
 .jot-more { color: var(--muted); font-size: 12px; padding-left: 34px !important; }
+.jot-notify { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: rgba(255,255,255,.42); font-size: 11.5px; }
+.jot-notify[hidden] { display: none; }
+.jot-notify button { flex: none; border: 0; padding: 4px 0; cursor: pointer; background: none; color: rgba(255,255,255,.72); font: 600 11.5px Inter, system-ui, sans-serif; }
+.jot-notify button:hover { color: #fff; }
 .jot-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px;
