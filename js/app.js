@@ -14,7 +14,7 @@ import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
-import { PARTS, partAt, cleanWallTimes, wallForTime, forgetWall } from './daypart.js';
+import { PARTS, partAt, cleanWallTimes, wallForTime, chooseWall, forgetWall } from './daypart.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
 // Chrome Web Store installs carry update_url and are updated by the store. The store package leaves
 // js/updater.js and js/unzip.js out (scripts/store-zip.sh), so the updater is only loaded elsewhere.
@@ -2303,6 +2303,13 @@ document.addEventListener('click', (e) => {
   renderWallTimes();
   renderWallGrid();
 });
+// Picked from the grid, or just added: saved for the part of the day being chosen for (if the
+// wallpaper changes with the time), and shown now if that part is now.
+function pickWallpaper(id) {
+  const show = chooseWall(profile(), id, wallPart);
+  save();
+  if (show) useWallpaper(id);
+}
 // The wallpaper the grid shows as chosen: the picked part of the day's, or the one on screen.
 const gridPick = () => (timeWalls() ? cleanWallTimes(profile().wallTimes)[wallPart || partAt()] : profile().wallpaper || 'builtin');
 async function renderWallGrid() {
@@ -2345,13 +2352,7 @@ async function renderWallGrid() {
       b.append(x);
     }
     b.addEventListener('click', () => {
-      if (timeWalls()) {
-        // Choosing for a part of the day: saved for it, and shown now if that part is now.
-        const p = profile(), part = wallPart || partAt();
-        p.wallTimes = { ...cleanWallTimes(p.wallTimes), [part]: it.id };
-        save();
-        if (part === partAt()) useWallpaper(it.id);
-      } else useWallpaper(it.id);
+      pickWallpaper(it.id);
       grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String(el === b)));
     });
     grid.append(b);
@@ -2377,7 +2378,7 @@ wallFile.addEventListener('change', async () => {
   try {
     const rec = await photoWallpaper(f);
     await putWallpaper(rec);
-    useWallpaper(rec.id);
+    pickWallpaper(rec.id);
   } catch {
     uiAlert({ title: 'Can’t use this image', message: 'Choose a JPG, PNG or WebP photo.' });
   }
@@ -2445,7 +2446,8 @@ const engineFrame = $('#engineFrame');
 function openEngine() {
   closeSettings();
   setDrawer(false);
-  engineFrame.src = 'engine.html?overlay=1';
+  // The part of the day picked in Settings goes along, so a new wallpaper is saved for it.
+  engineFrame.src = 'engine.html?overlay=1' + (timeWalls() && wallPart ? `&part=${wallPart}` : '');
   engineOverlay.hidden = false;
   engineFrame.addEventListener('load', () => engineFrame.focus(), { once: true });
 }
