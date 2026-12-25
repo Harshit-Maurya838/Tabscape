@@ -8,10 +8,12 @@ import { fetchCurrent, fetchForecast, searchCities, searchPlaces, currentPositio
 import { readPlace, pickPlace, plainName } from './places.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
+import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
 import { initJot } from './jot.js';
+import { fromBackup } from './reminders.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, addNote, listNotes, NOTES_ICON } from './notes.js';
 import { loadEvents, loadContests } from './widgets-more.js';
@@ -26,6 +28,7 @@ let updater = null;
 const updaterReady = IS_STORE ? Promise.resolve() : import('./updater.js').then((m) => { updater = m; }).catch(() => {});
 const canUpdateInPlace = () => !!updater?.canUpdateInPlace();
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
+import { BAR_POSITIONS, normalizeBarPos, nearestEdge, isVertical } from './barpos.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
 const NOTES_URL = new URL('newtab.html#notes', location.href).href;
@@ -46,6 +49,7 @@ const DEFAULT_SETTINGS = {
   barStyle: 'bar',     // 'bar' | 'drawer'
   barCount: 8,         // icons visible in the app bar
   barScale: 100,       // % size of the app bar and its icons
+  barPos: 'bottom',    // 'bottom' | 'top' | 'left' | 'right' (left/right stand it up)
   showAdvanced: false,
   widgetsShown: true,      // top-right button shows / hides widgets
   widgetsFree: true,       // widgets stay where dropped; false snaps them to a grid
@@ -67,6 +71,9 @@ const DEFAULT_SETTINGS = {
   clockColor: 'default', // 'default' (white, or dark on a light wallpaper) | 'white' | 'dark' | 'w0'–'w4' | 'custom'
   clockCustom: '#ffb36b',  // the colour picker's choice
   wallBlur: 0,             // 0–20: how much the wallpaper is blurred
+  glassDepth: 50,          // Look: 0 clear – 100 dark glass; 50 is the original
+  glassTint: 'none',       // Look: 'none' | 'wall' (a little of the wallpaper's colour in the glass)
+  iconShape: 'rounded',    // Look: 'rounded' | 'circle' | 'square'
   clockFade: 0,            // 0–100: how much the clock fades out toward its bottom
 };
 
@@ -116,7 +123,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -228,7 +235,9 @@ function applyTypeStyle() {
   root.setProperty('--wall-blur', st.wallBlur || 0);
   setClock24(st.clock24); // widgets, weather and Notes follow the clock's 12/24-hour choice
   root.setProperty('--bar-scale', st.barScale / 100);
+  placeBar();
   document.body.classList.toggle('clock-mini', !!st.clockMini);
+  applyLook();
   applyClockColor();
   if (typeof updateArrows === 'function') requestAnimationFrame(updateArrows);
   if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);
@@ -463,7 +472,7 @@ function fitTopbar() {
     : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
+    const nBtn = 1 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
     if (!mini) return pad + left + room + jotW + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
@@ -472,7 +481,31 @@ function fitTopbar() {
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
+  fitTopDock(smallNav);
   moveThumb(false);
+}
+
+// A bar at the top shares the row with the mode switch and the round buttons, so it only gets the
+// space between them (its icons scroll). Tight: the switch shrinks to its round button. Still too
+// tight for a few icons: the bar moves down, under the row.
+const DOCK_TOP = 18, DOCK_TOP_BELOW = 82;
+function fitTopDock(smallNav) {
+  const body = document.body, top = body.dataset.bar === 'top';
+  dock.style.maxWidth = '';
+  dock.style.marginTop = '';
+  if (!top) return;
+  const nav = $('#profiles'), W = innerWidth, gap = 14, plus = 30; // plus: the + bubble past the bar's end
+  const right = W - [...document.querySelectorAll('.topbar .round-btn')].find((b) => b.offsetWidth).getBoundingClientRect().left;
+  const roomWith = (navW) => W - 2 * (Math.max(right + plus, nav.hidden ? 0 : 26 + navW) + gap);
+  const tile = dock.querySelector('.tile')?.offsetWidth || 56;
+  const want = Math.min(dock.scrollWidth, tile * 6.5);
+  let room = roomWith(nav.offsetWidth);
+  if (room < want && !nav.hidden && !body.classList.contains('tb-compact')) {
+    body.classList.add('tb-compact');
+    room = roomWith(smallNav);
+  }
+  if (room < Math.min(want, tile * 4.5)) dock.style.marginTop = (DOCK_TOP_BELOW - DOCK_TOP) + 'px';
+  else dock.style.maxWidth = Math.round(room) + 'px';
 }
 addEventListener('resize', () => fitTopbar());
 document.addEventListener('pointerdown', (e) => {
@@ -519,6 +552,7 @@ async function switchMode(id) {
   document.body.classList.add('clock-out');
   const fromW = dock.getBoundingClientRect().width;
   dockStack.classList.add('mode-out');
+  dock.classList.add('mode-out');
   widgetLayer.classList.add('mode-out');
   await wait(220);
   lastMinute = '';
@@ -533,11 +567,11 @@ async function switchMode(id) {
   requestAnimationFrame(() => widgetLayer.classList.remove('mode-out'));
   await renderDock();
   await renderContinue();
-  track.scrollLeft = 0;
+  track.scrollLeft = 0; track.scrollTop = 0;
   glideDockWidth(fromW);
   if (sdlg.open) settingsUI.refresh();
   syncAdvanced();
-  requestAnimationFrame(() => dockStack.classList.remove('mode-out'));
+  requestAnimationFrame(() => { dockStack.classList.remove('mode-out'); dock.classList.remove('mode-out'); });
   switching = false;
   addGoogleFolder();
   await wait(250); // partway into the wallpaper blend
@@ -682,7 +716,7 @@ async function renderDock() {
   if (!apps.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = 'No apps yet. Press <b>+</b> at the top right to add some';
+    e.innerHTML = 'No apps yet. Press <b>+</b> to add some';
     track.append(e);
   }
   for (const app of drawerMode ? apps.slice(0, barCount) : apps) track.append(tileFor(app));
@@ -694,6 +728,7 @@ async function renderDock() {
     setDrawer(false);
   }
   if (!apps.length) setDrawer(false);
+  if (document.body.dataset.bar === 'top') fitTopbar(); // more or fewer icons: share the top row again
   updateArrows();
   if (animate) {
     glideDockWidth(fromW);
@@ -753,22 +788,230 @@ async function applyIcon(app, res) {
 
 /* ---------- carousel scrolling ---------- */
 
+const barUpright = () => dock.classList.contains('vertical');
 function updateArrows() {
-  const max = track.scrollWidth - track.clientWidth;
-  dock.classList.toggle('overflow-l', track.scrollLeft > 4);
-  dock.classList.toggle('overflow-r', track.scrollLeft < max - 4);
+  // Standing up on a side, the bar scrolls up and down; the same classes mark "more above / below".
+  const up = barUpright();
+  const at = up ? track.scrollTop : track.scrollLeft;
+  const max = up ? track.scrollHeight - track.clientHeight : track.scrollWidth - track.clientWidth;
+  dock.classList.toggle('overflow-l', at > 4);
+  dock.classList.toggle('overflow-r', at < max - 4);
 }
 track.addEventListener('scroll', updateArrows, { passive: true });
 window.addEventListener('resize', () => { updateArrows(); hideTip(); });
-const page = () => Math.max(track.clientWidth * 0.8, 120);
-$('#arrowL').addEventListener('click', () => track.scrollBy({ left: -page() }));
-$('#arrowR').addEventListener('click', () => track.scrollBy({ left: page() }));
+const page = () => Math.max((barUpright() ? track.clientHeight : track.clientWidth) * 0.8, 120);
+const scrollBar = (by) => track.scrollBy(barUpright() ? { top: by } : { left: by });
+$('#arrowL').addEventListener('click', () => scrollBar(-page()));
+$('#arrowR').addEventListener('click', () => scrollBar(page()));
 track.addEventListener('wheel', (e) => {
+  if (barUpright()) return; // already scrolls with the wheel
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && track.scrollWidth > track.clientWidth) {
     e.preventDefault();
     track.scrollBy({ left: e.deltaY, behavior: 'auto' });
   }
 }, { passive: false });
+
+/* ---------- bar position: bottom, top, or standing up on a side ---------- */
+
+// At the bottom the bar sits in the stack under search and Keep watching. Anywhere else it moves
+// into its own spot (#dockHome), and Keep watching stays at the bottom with search.
+let barPlaced = null, barGlide = null, popGlide = null;
+function placeBar({ animate = false, force = false } = {}) {
+  const pos = normalizeBarPos(state.settings.barPos);
+  if (pos === barPlaced && !force) return;
+  const first = barPlaced === null;
+  barPlaced = pos;
+  const from = animate && !first && !reducedMotion() ? dock.getBoundingClientRect() : null;
+  barGlide?.cancel(); // moved again mid-glide: measure where it really lands
+  if (dock.classList.contains('open')) setDrawer(false);
+  dock.style.translate = '';
+  const home = $('#dockHome');
+  const spot = pos === 'bottom' ? dockStack : home;
+  if (dock.parentElement !== spot) spot.append(dock);
+  home.className = 'dock-home pos-' + pos;
+  for (const p of BAR_POSITIONS) dock.classList.toggle('pos-' + p, p === pos);
+  dock.classList.toggle('vertical', isVertical(pos));
+  document.body.dataset.bar = pos;
+  fitTopbar();
+  track.scrollLeft = 0; track.scrollTop = 0;
+  hideTip();
+  placeBarPop({ glide: !!from }); // the open quick settings go along (measured before the bar starts gliding)
+  if (from) {
+    const to = dock.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    barGlide = dock.animate([{ translate: `${dx}px ${dy}px`, opacity: 0.6 }, { translate: '0 0', opacity: 1 }],
+      { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  requestAnimationFrame(() => { updateArrows(); updateContinueEdges(); });
+  if (widgetsShown) updateWidgetBounds(); // widgets make room on the bar's new side
+}
+
+// Drag the bar by its grip (or the empty glass around the icons) and let go near any edge.
+const zones = $('#dockZones');
+let moveDrag = null;
+const isBarGlass = (el) => el === dock || el.classList.contains('bar-row');
+dock.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || dock.classList.contains('open')) return;
+  if (!e.target.closest('#dockGrip') && !isBarGlass(e.target)) return;
+  moveDrag = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false };
+  dock.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+dock.addEventListener('pointermove', (e) => {
+  if (!moveDrag || e.pointerId !== moveDrag.id) return;
+  const dx = e.clientX - moveDrag.x, dy = e.clientY - moveDrag.y;
+  if (!moveDrag.on) {
+    if (Math.hypot(dx, dy) < 6) return; // a click on the glass isn't a drag
+    moveDrag.on = true;
+    dock.classList.add('moving');
+    zones.classList.add('on');
+    hideTip();
+  }
+  dock.style.translate = `${dx}px ${dy}px`;
+  const edge = nearestEdge(e.clientX, e.clientY, innerWidth, innerHeight);
+  for (const z of zones.children) z.classList.toggle('near', z.dataset.edge === edge);
+});
+function endBarMove(e) {
+  if (!moveDrag || e.pointerId !== moveDrag.id) return;
+  const was = moveDrag;
+  moveDrag = null;
+  zones.classList.remove('on');
+  dock.classList.remove('moving');
+  if (!was.on) return;
+  if (e.type === 'pointerup') {
+    state.settings.barPos = nearestEdge(e.clientX, e.clientY, innerWidth, innerHeight);
+    save();
+    if (sdlg.open) settingsUI.refresh();
+  }
+  placeBar({ animate: true, force: true }); // glides from where it was dropped
+}
+dock.addEventListener('pointerup', endBarMove);
+dock.addEventListener('pointercancel', endBarMove);
+
+// Rest the pointer on the grip for a moment and the bar's settings open right there:
+// where it sits, its style, size and how many icons show. Dragging the grip still moves it.
+const GRIP_HOLD_MS = 1000;
+const barPop = $('#barPop');
+const grip = $('#dockGrip');
+let gripTimer = 0, popCloseTimer = 0;
+const POS_ICONS = {
+  bottom: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 16.5h10"/>',
+  top: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 7.5h10"/>',
+  left: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.5 7v10"/>',
+  right: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M16.5 7v10"/>',
+};
+function barPopSet(key, value) {
+  state.settings[key] = value;
+  save();
+  if (key === 'barPos') {
+    drawBarPop();
+    holdBarPop(); // the panel moves out from under the pointer: that isn't leaving it
+    placeBar({ animate: true });
+    if (sdlg.open) settingsUI.refresh();
+    return;
+  }
+  if (key === 'barScale') applyTypeStyle();
+  else renderDock();
+  if (sdlg.open) settingsUI.refresh();
+  drawBarPop();
+  requestAnimationFrame(() => placeBarPop());
+}
+// The white part of a slider's line, up to its knob.
+const fillRange = (r) => r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min)) * 100 + '%');
+function drawBarPop() {
+  const st = state.settings;
+  const pos = normalizeBarPos(st.barPos);
+  const seg = (key, opts, cur) => `<div class="s-seg" role="radiogroup">${opts.map(([v, label, icon]) =>
+    `<button type="button" role="radio" data-key="${key}" data-value="${v}" aria-checked="${v === cur}" ${icon ? `title="${label}" aria-label="${label}"` : ''}>${icon || label}</button>`).join('')}</div>`;
+  const posBtns = BAR_POSITIONS.map((p) => [p, p[0].toUpperCase() + p.slice(1),
+    `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${POS_ICONS[p]}</g></svg>`]);
+  barPop.innerHTML = `
+    <div class="bp-row"><span>Position</span>${seg('barPos', posBtns, pos)}</div>
+    <div class="bp-row"><span>Style</span>${seg('barStyle', [['bar', 'Bar'], ['drawer', 'Drawer']], st.barStyle === 'drawer' ? 'drawer' : 'bar')}</div>
+    <label class="bp-row"><span>Size</span><input type="range" data-key="barScale" min="70" max="150" step="1" value="${st.barScale}"><output>${st.barScale}%</output></label>
+    <label class="bp-row"><span>Icons shown</span><input type="range" data-key="barCount" min="3" max="16" step="1" value="${st.barCount}"><output>${st.barCount}</output></label>
+    <div class="bp-foot"><span>Drag the grip to move the bar</span><button type="button" class="bp-more">All settings</button></div>`;
+  barPop.querySelectorAll('input[type=range]').forEach(fillRange);
+}
+barPop.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-key]');
+  if (b) { barPopSet(b.dataset.key, b.dataset.value); return; }
+  if (e.target.closest('.bp-more')) { closeBarPop(); openSettings(); }
+});
+barPop.addEventListener('input', (e) => {
+  const r = e.target.closest('input[data-key]');
+  if (!r) return;
+  const v = +r.value;
+  fillRange(r);
+  r.nextElementSibling.textContent = r.dataset.key === 'barScale' ? v + '%' : String(v);
+  state.settings[r.dataset.key] = v;
+  if (r.dataset.key === 'barScale') applyTypeStyle(); else renderDock();
+  // The panel stays put while you drag (it would slide out from under the pointer) and settles on 'change'.
+});
+barPop.addEventListener('change', () => { save(); holdBarPop(); placeBarPop({ glide: !reducedMotion() }); if (sdlg.open) settingsUI.refresh(); });
+// Opens toward the middle of the screen, next to the grip, and never off screen.
+function placeBarPop({ glide = false } = {}) {
+  if (barPop.hidden) return;
+  const was = glide ? barPop.getBoundingClientRect() : null;
+  popGlide?.cancel();
+  const pos = normalizeBarPos(state.settings.barPos);
+  const g = grip.getBoundingClientRect(), d = dock.getBoundingClientRect();
+  const w = barPop.offsetWidth, h = barPop.offsetHeight, m = 12;
+  let x, y;
+  if (pos === 'bottom') { x = g.left + g.width / 2 - w / 2; y = d.top - h - m - 6; }
+  else if (pos === 'top') { x = g.left + g.width / 2 - w / 2; y = d.bottom + m + 6; }
+  else if (pos === 'left') { x = d.right + m + 6; y = g.top + g.height / 2 - h / 2; }
+  else { x = d.left - w - m - 6; y = g.top + g.height / 2 - h / 2; }
+  barPop.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
+  barPop.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+  barPop.dataset.side = pos;
+  if (!was) return;
+  const now = barPop.getBoundingClientRect();
+  popGlide = barPop.animate([{ translate: `${was.left - now.left}px ${was.top - now.top}px` }, { translate: '0 0' }],
+    { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function openBarPop() {
+  if (moveDrag || dock.classList.contains('open') || document.querySelector('dialog[open]')) return;
+  hideTip();
+  drawBarPop();
+  barPop.hidden = false;
+  placeBarPop();
+  dock.classList.add('pop-open');
+  if (!reducedMotion()) barPop.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function closeBarPop() {
+  clearTimeout(popCloseTimer);
+  if (barPop.hidden) return;
+  barPop.hidden = true;
+  dock.classList.remove('pop-open');
+}
+grip.addEventListener('pointerenter', () => {
+  clearTimeout(popCloseTimer);
+  clearTimeout(gripTimer);
+  if (barPop.hidden) gripTimer = setTimeout(openBarPop, GRIP_HOLD_MS);
+});
+grip.addEventListener('pointerleave', () => clearTimeout(gripTimer));
+grip.addEventListener('pointerdown', () => { clearTimeout(gripTimer); closeBarPop(); }); // a drag, not a hover
+// Leaving both the panel and the bar closes it, after a short grace so crossing the gap is fine.
+// After a move from the panel itself it waits longer, so you can reach it in its new place.
+let popHeldUntil = 0;
+function holdBarPop() {
+  popHeldUntil = Date.now() + 600; // while it glides
+  clearTimeout(popCloseTimer);
+  popCloseTimer = setTimeout(closeBarPop, 5000);
+}
+const popStay = () => { if (Date.now() > popHeldUntil) clearTimeout(popCloseTimer); };
+const popLeave = (e) => { if (e.buttons || Date.now() < popHeldUntil) return; // mid-drag on a slider, or gliding
+  clearTimeout(popCloseTimer); popCloseTimer = setTimeout(closeBarPop, 450); };
+barPop.addEventListener('pointerenter', popStay);
+barPop.addEventListener('pointerleave', popLeave);
+dock.addEventListener('pointerenter', () => { if (!barPop.hidden) popStay(); });
+dock.addEventListener('pointerleave', (e) => { if (!barPop.hidden) popLeave(e); });
+document.addEventListener('pointerdown', (e) => { if (!barPop.hidden && !barPop.contains(e.target) && !dock.contains(e.target)) closeBarPop(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !barPop.hidden) closeBarPop(); });
+barPop.addEventListener('pointermove', popStay); // in case it landed under a resting pointer
+addEventListener('resize', () => placeBarPop());
 
 /* ---------- name tooltip ---------- */
 
@@ -777,11 +1020,20 @@ function showTip(tile) {
   const label = app ? app.name : tile.getAttribute('aria-label');
   if (!label) return;
   tip.textContent = label;
+  // The name shows on the open side of the bar: above it at the bottom, below it at the top,
+  // and beside it when it stands on the left or right.
   const r = tile.getBoundingClientRect();
-  const wrap = tip.parentElement.getBoundingClientRect();
   const bar = dock.getBoundingClientRect();
-  tip.style.left = (r.left + r.width / 2 - wrap.left) + 'px';
-  tip.style.bottom = (wrap.bottom - bar.top + 12) + 'px';
+  const pos = normalizeBarPos(state.settings.barPos);
+  tip.dataset.side = pos;
+  const at = {
+    bottom: [r.left + r.width / 2, bar.top - 12],
+    top: [r.left + r.width / 2, bar.bottom + 12],
+    left: [bar.right + 12, r.top + r.height / 2],
+    right: [bar.left - 12, r.top + r.height / 2],
+  }[pos];
+  tip.style.left = at[0] + 'px';
+  tip.style.top = at[1] + 'px';
   tip.classList.add('show');
 }
 const hideTip = () => tip.classList.remove('show');
@@ -810,14 +1062,16 @@ document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea')) return;
   const open = dock.classList.contains('open');
   if (e.key === 'Escape' && open) { setDrawer(false); $('#drawerBtn')?.focus(); return; }
-  if (e.key === 'ArrowUp' && state.settings.barStyle === 'drawer' && !open && dock.contains(document.activeElement)) {
+  const upright = barUpright();
+  if (e.key === 'ArrowUp' && !upright && state.settings.barStyle === 'drawer' && !open && dock.contains(document.activeElement)) {
     e.preventDefault(); setDrawer(true, { focus: true }); return;
   }
   const tiles = allTiles();
   const i = tiles.indexOf(document.activeElement);
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+  const fwd = upright ? 'ArrowDown' : 'ArrowRight', back = upright ? 'ArrowUp' : 'ArrowLeft';
+  if ((e.key === fwd || e.key === back) && (!upright || dock.contains(document.activeElement))) {
     e.preventDefault();
-    const step = e.key === 'ArrowRight' ? 1 : -1;
+    const step = e.key === fwd ? 1 : -1;
     const next = i < 0 ? (step > 0 ? 0 : tiles.length - 1) : Math.min(tiles.length - 1, Math.max(0, i + step));
     tiles[next]?.focus();
   } else if (e.key === 'Delete' && i >= 0 && tiles[i].dataset.id) {
@@ -846,12 +1100,16 @@ dock.addEventListener('dragover', (e) => {
   clearDropMarks();
   if (t && t.dataset.id !== dragId) {
     const r = t.getBoundingClientRect();
-    t.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after');
+    const before = barUpright() ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2;
+    t.classList.add(before ? 'drop-before' : 'drop-after');
   }
-  // auto-scroll the bar near its edges
+  // auto-scroll the bar near its ends
   if (track.contains(e.target)) {
     const tr = track.getBoundingClientRect();
-    if (e.clientX < tr.left + 40) track.scrollLeft -= 12;
+    if (barUpright()) {
+      if (e.clientY < tr.top + 40) track.scrollTop -= 12;
+      else if (e.clientY > tr.bottom - 40) track.scrollTop += 12;
+    } else if (e.clientX < tr.left + 40) track.scrollLeft -= 12;
     else if (e.clientX > tr.right - 40) track.scrollLeft += 12;
   }
 });
@@ -1456,6 +1714,7 @@ const ICON = {
   wallpaper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-8 4 5 2.5-3L21 18z"/><circle cx="16.5" cy="7" r="1.6"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>',
+  look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M3.5 13.5c4-3 8.5-3 17 0" stroke-linecap="round"/></svg>',
   bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="14" width="18" height="6" rx="2.5"/><rect x="5" y="4" width="5" height="5" rx="1.5"/><rect x="14" y="4" width="5" height="5" rx="1.5"/></svg>',
   watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 20h8" stroke-linecap="round"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
@@ -1497,6 +1756,30 @@ const SETTINGS = [
         refresh: () => renderEngineRow(),
       },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
+    ],
+  },
+  {
+    id: 'look',
+    title: 'Look',
+    icon: ICON.look,
+    summary: () => `Glass ${state.settings.glassDepth ?? 50}${state.settings.glassTint === 'wall' ? ' · tinted' : ''} · ${{ rounded: 'Rounded', circle: 'Circle', square: 'Square' }[state.settings.iconShape] || 'Rounded'} icons`,
+    items: [
+      {
+        type: 'slider', key: 'glassDepth', label: 'Glass', min: 0, max: 100, step: 1,
+        hint: 'How see-through the bar, search and widgets are',
+        format: (v) => (+v === 50 ? 'Default' : +v < 50 ? 'Clearer' : 'Darker'), onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'glassTint', label: 'Tint',
+        hint: () => (state.settings.glassTint === 'wall' ? 'A little of the wallpaper’s colour in the glass' : 'Plain dark glass'),
+        options: [{ value: 'none', label: 'None' }, { value: 'wall', label: 'From wallpaper' }],
+        onChange: () => applyTypeStyle(),
+      },
+      {
+        type: 'segment', key: 'iconShape', label: 'Icon shape',
+        options: [{ value: 'rounded', label: 'Rounded' }, { value: 'circle', label: 'Circle' }, { value: 'square', label: 'Square' }],
+        onChange: () => applyTypeStyle(),
+      },
     ],
   },
   {
@@ -1600,6 +1883,12 @@ const SETTINGS = [
         hint: () => (state.settings.barStyle === 'drawer' ? 'First apps in the bar, the arrow opens the rest' : 'Scrolls sideways when apps don’t fit'),
         options: [{ value: 'bar', label: 'Bar' }, { value: 'drawer', label: 'Drawer' }],
         onChange: () => renderDock(),
+      },
+      {
+        type: 'segment', key: 'barPos', label: 'Position',
+        hint: 'Or drag the bar by its edge to any side of the screen',
+        options: [{ value: 'bottom', label: 'Bottom' }, { value: 'top', label: 'Top' }, { value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }],
+        onChange: () => placeBar({ animate: true }),
       },
       { type: 'slider', key: 'barScale', label: 'Bar size', min: 70, max: 150, step: 1, format: pct, onChange: () => applyTypeStyle() },
       { type: 'slider', key: 'barCount', label: 'Icons shown', min: 3, max: 16, step: 1, advanced: true, onChange: () => renderDock() },
@@ -1852,8 +2141,8 @@ async function resetEverything() {
   location.reload();
 }
 /**
- * What a backup may restore, checked before anything is saved. Only three things come in: the
- * main state (apps, modes, widgets, settings), notes, and app icons. Everything else in the file
+ * What a backup may restore, checked before anything is saved. Only four things come in: the main
+ * state (apps, modes, widgets, settings), notes, reminders, and app icons. Everything else in the file
  * (update records, sign-ins, caches) is ignored: those belong to this computer only, and a file
  * from someone else must never be able to set them (e.g. where Update now downloads from).
  * Throws when the file isn't a usable backup, so a broken file can't leave the new tab blank.
@@ -1878,6 +2167,7 @@ function checkBackup(data) {
   if (obj(data.notes) && Array.isArray(data.notes.list)) {
     out.notes = { ...data.notes, list: data.notes.list.filter((n) => obj(n) && typeof n.id === 'string') };
   }
+  if (obj(data.reminders) && Array.isArray(data.reminders.list)) out.reminders = { list: fromBackup(data.reminders) };
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
@@ -2233,7 +2523,18 @@ let wallPalette = [];
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
   applyClockColor();
+  applyLook(); // a tinted glass follows the new wallpaper
   if (sdlg.open) settingsUI.refresh();
+}
+
+// Settings → Look: how see-through the glass is, an optional wallpaper tint, and icon shape.
+const ICON_ROUND = { rounded: 0.24, circle: 0.5, square: 0.14 };
+function applyLook() {
+  const st = state.settings, root = document.documentElement.style;
+  root.setProperty('--glass-k', glassStrength(st.glassDepth ?? 50).toFixed(3));
+  if (st.glassTint === 'wall' && wallPalette[0]) root.setProperty('--glass-tint', glassTint(wallPalette[0]));
+  else root.removeProperty('--glass-tint'); // each surface keeps its own dark colour
+  root.setProperty('--tile-round', ICON_ROUND[st.iconShape] ?? ICON_ROUND.rounded);
 }
 
 /** The clock's colour: Default (the usual soft white), Dark, a wallpaper colour, or your own. */
@@ -3065,7 +3366,9 @@ function updateWidgetBounds() {
   if (state) widgets.render(); // the grid ends just above the bar
 }
 addEventListener('resize', updateWidgetBounds);
-new ResizeObserver(updateWidgetBounds).observe(dockStack);
+const boundsWatcher = new ResizeObserver(updateWidgetBounds);
+boundsWatcher.observe(dockStack);
+boundsWatcher.observe(dock); // on the top or a side it isn't in dockStack
 // Opening a tab: the widgets are placed once, with everything around them ready, then fade in.
 let widgetsShown = false;
 function showWidgetsFirst() {
@@ -3097,12 +3400,23 @@ const widgets = createWidgetLayer({
     const topEl = $('#profiles').hidden ? $('#settingsBtn') : $('#profiles');
     const right = $('#settingsBtn').getBoundingClientRect().right || innerWidth - 16;
     const left = $('#profiles').hidden ? innerWidth - right : $('#profiles').getBoundingClientRect().left;
-    return {
+    const b = {
       left,
       right,
       top: topEl.getBoundingClientRect().bottom + 14,
       bottom: (noWatch ? dockTopWithoutWatch() : dockStack.getBoundingClientRect().top) - 14,
     };
+    // A bar on the top or a side takes that strip, so widgets stay clear of it.
+    const pos = normalizeBarPos(state.settings.barPos);
+    if (pos !== 'bottom') {
+      // Its resting place (offsets), not its rect: that is somewhere else while the bar is dragged or gliding.
+      const home = $('#dockHome').getBoundingClientRect();
+      const x = home.left + dock.offsetLeft, y = home.top + dock.offsetTop;
+      if (pos === 'top') b.top = Math.max(b.top, y + dock.offsetHeight + 14);
+      if (pos === 'left') b.left = Math.max(b.left, x + dock.offsetWidth + 14);
+      if (pos === 'right') b.right = Math.min(b.right, x - 14);
+    }
+    return b;
   },
 });
 

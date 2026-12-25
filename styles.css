@@ -5,10 +5,14 @@
 :root {
   --bar-scale: 1;
   --tile: calc(clamp(56px, 6.2vh, 78px) * var(--bar-scale));
-  --tile-radius: calc(var(--tile) * 0.24);
+  /* Settings → Look: icon roundness, glass strength (1 = the original) and an optional
+     wallpaper tint (--glass-tint, unset = each surface keeps its own dark colour) */
+  --tile-round: .24;
+  --glass-k: 1;
+  --tile-radius: calc(var(--tile) * var(--tile-round));
   --gap: calc(clamp(10px, 1.2vh, 16px) * var(--bar-scale));
-  --glass: rgba(14, 26, 30, 0.38);
-  --glass-strong: rgba(18, 30, 34, 0.72);
+  --glass: rgb(var(--glass-tint, 14 26 30) / min(.95, calc(.38 * var(--glass-k))));
+  --glass-strong: rgb(var(--glass-tint, 18 30 34) / min(.95, calc(.72 * var(--glass-k))));
   --stroke: rgba(255, 255, 255, 0.13);
   --text: #f2f6f7;
   --muted: rgba(230, 240, 242, 0.62);
@@ -308,11 +312,16 @@ body.night .dock:hover, body.night .dock:focus-within { opacity: 1; }
 }
 .empty b { color: #fff; font-weight: 600; }
 
-.dock-wrap .tip {
-  position: absolute; bottom: 0; left: 50%;
-  translate: -50% 0;
+/* The name tooltip is fixed to the screen so it works wherever the bar sits (see showTip). */
+#tip {
+  position: fixed; left: 0; top: 0; z-index: 6;
+  translate: -50% -100%;
   pointer-events: none;
 }
+#tip[data-side="top"] { translate: -50% 0; }
+#tip[data-side="left"] { translate: 0 -50%; transform: translateX(-4px); }
+#tip[data-side="right"] { translate: -100% -50%; transform: translateX(4px); }
+#tip.show { transform: none; }
 .tip {
   padding: 5px 12px; border-radius: 999px;
   font-size: 13px; font-weight: 600;
@@ -329,7 +338,7 @@ body.night .dock:hover, body.night .dock:focus-within { opacity: 1; }
 .menu {
   position: fixed; z-index: 20; min-width: 180px;
   padding: 6px; border-radius: 14px;
-  background: rgba(8, 12, 14, .72);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.72 * var(--glass-k))));
   border: 1px solid var(--stroke);
   backdrop-filter: blur(28px) saturate(150%);
   box-shadow: 0 18px 50px rgba(0,0,0,.45);
@@ -436,7 +445,7 @@ label.btn.file-btn { margin: 0; color: #fff; font-size: 14px; }
   opacity: 0;
   padding: 0 calc(var(--gap) * .95);
   border-radius: calc(var(--tile-radius) + var(--gap));
-  background: rgba(18, 27, 30, .86);
+  background: rgb(var(--glass-tint, 18 27 30) / min(.95, calc(.86 * var(--glass-k))));
   border: 1px solid var(--stroke);
   box-shadow: 0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
   transition: grid-template-rows .45s var(--ease), opacity .3s var(--ease), translate .45s var(--ease), padding .45s var(--ease);
@@ -681,7 +690,7 @@ body.night .continue:hover :is(.continue-label, .watch-card) { opacity: 1; }
 /* ---------- mode switch animation ---------- */
 .track { transition: opacity .22s var(--ease), transform .3s var(--ease), filter .22s var(--ease); }
 .continue { transition: transform .3s var(--ease); }
-.dock-stack.mode-out .track { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+.dock-stack.mode-out .track, .dock.mode-out .track { opacity: 0; transform: translateY(8px); filter: blur(4px); }
 .dock-stack.mode-out .continue { transform: translateY(6px); }
 
 /* ---------- weather next to the date ---------- */
@@ -890,23 +899,23 @@ dialog.settings.show-adv .s-custom.adv, dialog.settings.show-adv .s-group.adv, d
 }
 dialog.settings .s-slider-label { margin: 0; display: block; font-size: 13px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-slider output { font-size: 12.5px; color: rgba(255,255,255,.6); text-align: right; font-variant-numeric: tabular-nums; }
-dialog.settings input[type=range] {
+:is(dialog.settings, .bar-pop) input[type=range] {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 20px; margin: 0; padding: 0;
   background: none; border: 0; border-radius: 0; cursor: pointer;
 }
-dialog.settings input[type=range]::-webkit-slider-runnable-track {
+:is(dialog.settings, .bar-pop) input[type=range]::-webkit-slider-runnable-track {
   height: 3px; border-radius: 999px;
   background: linear-gradient(to right, rgba(255,255,255,.9) var(--fill, 50%), rgba(255,255,255,.16) var(--fill, 50%));
 }
-dialog.settings input[type=range]::-webkit-slider-thumb {
+:is(dialog.settings, .bar-pop) input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
   width: 14px; height: 14px; border-radius: 50%; margin-top: -5.5px;
   background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
   transition: transform .15s;
 }
-dialog.settings input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
-dialog.settings input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+:is(dialog.settings, .bar-pop) input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+:is(dialog.settings, .bar-pop) input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 
 /* "more" drop-down inside a section */
 .s-group { border-top: 1px solid rgba(255,255,255,.06); }
@@ -983,7 +992,7 @@ dialog.settings .wall-for { margin: 2px 0 8px; }
   width: calc(4 * var(--wu) + 3 * var(--wg));
   height: calc(2 * var(--wu) + var(--wgy, var(--wg)));
   color: var(--text);
-  background: rgba(8, 12, 14, .55);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.55 * var(--glass-k))));
   border: 1px solid rgba(255,255,255,.1);
   border-radius: calc(var(--wu) * .27);
   backdrop-filter: blur(26px) saturate(150%);
@@ -1290,6 +1299,9 @@ body.dragging-widget { user-select: none; cursor: grabbing; }
   margin-bottom: 0; pointer-events: auto;
 }
 .search[hidden] { display: none; }
+/* Closed, only the pill takes the mouse: the empty hint line under it would cover the app bar's grip. */
+.search:not(.open) { pointer-events: none; }
+.search:not(.open) .sr-bar { pointer-events: auto; }
 .sr-bar {
   position: relative; flex: none; display: flex; align-items: center;
   width: 210px; height: 42px; padding: 0 16px 0 22px; border-radius: 999px; cursor: text;
@@ -2178,7 +2190,7 @@ dialog.settings .s-custom:has(.s-select) { display: flex !important; align-items
 body.tb-compact .profiles:not(.open) button:not([aria-pressed="true"]) { display: none; }
 body.tb-compact .profiles:not(.open) button span { display: none; }
 body.tb-compact .profiles:not(.open) button { padding-left: 11px; padding-right: 11px; }
-body.tb-compact .profiles.open { z-index: 8; background: rgba(8, 12, 14, .62); animation: tb-open .35s cubic-bezier(.3, 1.3, .45, 1) both; transform-origin: left center; }
+body.tb-compact .profiles.open { z-index: 8; background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.62 * var(--glass-k)))); animation: tb-open .35s cubic-bezier(.3, 1.3, .45, 1) both; transform-origin: left center; }
 @keyframes tb-open { from { opacity: .6; transform: scale(.92); } }
 body.tb-no-night #nightBtn, body.tb-no-widgets #widgetsBtn { display: none; }
 body.clock-mini.tb-no-date .date { display: none; }
@@ -2865,7 +2877,7 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
   width: calc(var(--cols, 3) * 84px + (var(--cols, 3) - 1) * 12px + 36px);
   padding: 14px 18px 18px; border-radius: 26px; transform-origin: 0 0;
   color: var(--text);
-  background: rgba(8, 12, 14, .62);
+  background: rgb(var(--glass-tint, 8 12 14) / min(.95, calc(.62 * var(--glass-k))));
   border: 1px solid rgba(255,255,255,.12);
   backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
   box-shadow: 0 24px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
@@ -2935,7 +2947,7 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
   position: fixed; left: 16px; bottom: 16px; z-index: 30; box-sizing: border-box;
   width: min(340px, calc(100vw - 32px)); padding: 16px; border-radius: 22px;
   color: var(--text);
-  background: rgba(10, 14, 16, .7); border: 1px solid rgba(255,255,255,.12);
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.7 * var(--glass-k)))); border: 1px solid rgba(255,255,255,.12);
   backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
   box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
   opacity: 0; transform: translateY(14px) scale(.98);
@@ -3060,6 +3072,10 @@ body.clock-fade-off:not(.clock-mini) .clock { -webkit-mask-image: none; mask-ima
 .jot-list li:hover .jot-del, .jot-del:focus-visible { opacity: 1; }
 .jot-del:hover { color: #fff; background: rgba(255,255,255,.1); }
 .jot-more { color: var(--muted); font-size: 12px; padding-left: 34px !important; }
+.jot-notify { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0 4px; color: rgba(255,255,255,.42); font-size: 11.5px; }
+.jot-notify[hidden] { display: none; }
+.jot-notify button { flex: none; border: 0; padding: 4px 0; cursor: pointer; background: none; color: rgba(255,255,255,.72); font: 600 11.5px Inter, system-ui, sans-serif; }
+.jot-notify button:hover { color: #fff; }
 .jot-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px;
@@ -3130,3 +3146,137 @@ body.night .rem-card { opacity: .9; }
 .ct-when { flex: none; font-size: 12px; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
 .ct-row.live .ct-when { color: #34c37a; opacity: 1; }
 .ct-note { padding: 8px 6px; font-size: 12.5px; line-height: 1.45; opacity: .6; }
+
+/* ---------- app bar position: grip, top, and standing up on a side ---------- */
+/* Grip: a small handle on the bar's open edge. Quiet until the bar is hovered. */
+.dock-grip {
+  position: absolute; z-index: 3;
+  left: 50%; top: -13px; translate: -50% 0;
+  width: 56px; height: 14px;
+  display: grid; place-items: center;
+  cursor: grab; touch-action: none;
+  opacity: 0; transition: opacity .25s var(--ease);
+}
+.dock-grip span { width: 34px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.55); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.dock:hover .dock-grip, .dock.moving .dock-grip { opacity: 1; }
+.dock.style-drawer.open .dock-grip { opacity: 0; pointer-events: none; }
+.dock.pos-top .dock-grip { top: auto; bottom: -13px; }
+.dock.pos-left .dock-grip, .dock.pos-right .dock-grip { top: 50%; translate: 0 -50%; width: 14px; height: 56px; }
+.dock.pos-left .dock-grip { left: auto; right: -13px; }
+.dock.pos-right .dock-grip { left: -13px; }
+.dock.pos-left .dock-grip span, .dock.pos-right .dock-grip span { width: 4px; height: 34px; }
+.dock.moving { cursor: grabbing; z-index: 6; box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); }
+.dock.moving .tile { pointer-events: none; }
+
+/* Where the bar goes when it isn't at the bottom */
+.dock-home { position: fixed; z-index: 5; display: flex; pointer-events: none; }
+.dock-home:empty { display: none; }
+.dock-home.pos-top { top: 18px; left: 0; right: 0; justify-content: center; }
+.dock-home.pos-left { left: 22px; top: 0; bottom: 0; align-items: center; }
+.dock-home.pos-right { right: 22px; top: 0; bottom: 0; align-items: center; }
+/* Wherever the bar goes, Keep watching stays at the bottom under search. With no bar in the stack
+   to size it, it takes its cards' width, and stays clear of a bar on either side. */
+body:is([data-bar="top"], [data-bar="left"], [data-bar="right"]) .dock-stack { align-items: center; }
+body:is([data-bar="top"], [data-bar="left"], [data-bar="right"]) .continue { width: auto; contain: none; max-width: 100%; margin: 14px 0 0; }
+body:is([data-bar="left"], [data-bar="right"]) .dock-stack { max-width: calc(100vw - 2 * (var(--tile) + var(--gap) * 2 + 40px)); }
+/* A bar at the top pushes the clock down a little so they don't meet */
+body[data-bar="top"] .time { top: calc(var(--clock-top, 14vh) + var(--tile) * .45); }
+
+/* On top the bar is kept between the mode switch and the buttons (fitTopDock in app.js), so a
+   drawer's icons scroll there too instead of spilling out. */
+.dock.pos-top.style-drawer .track { overflow-x: auto; }
+
+/* Standing up: icons in a column that scrolls up and down */
+.dock.vertical { max-width: none; max-height: 92vh; }
+.dock.vertical .bar-row { flex-direction: column; }
+.dock.vertical .track {
+  flex-direction: column;
+  overflow-x: visible; overflow-y: auto;
+  padding: 4px 10px; margin: -4px -10px;
+  max-width: none;
+  max-height: min(calc(var(--count) * var(--tile) + (var(--count) - 1) * var(--gap) + 8px),
+                  calc(100vh - 190px - var(--gap) * 2)); /* clear of the top buttons, and of + below */
+}
+/* "+" hangs off the bottom end instead of the right one */
+.dock.vertical .dock-add { left: 50%; top: calc(100% + var(--gap) * .95 + 1px); transform: translate(-50%, -30%); }
+.dock.vertical .dock-add:hover { transform: translate(-50%, -30%) scale(1.1); }
+.dock.vertical .dock-add:active { transform: translate(-50%, -30%) scale(.95); }
+.dock.vertical.overflow-l .track { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px); mask-image: linear-gradient(to bottom, transparent 0, #000 56px); }
+.dock.vertical.overflow-r .track { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 56px); mask-image: linear-gradient(to top, transparent 0, #000 56px); }
+.dock.vertical.overflow-l.overflow-r .track { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); }
+.dock.vertical .dock-arrow { left: 50%; right: auto; margin: 0 0 0 -15px; }
+.dock.vertical .dock-arrow.left { top: 4px; }
+.dock.vertical .dock-arrow.right { top: auto; bottom: 4px; }
+.dock.vertical .dock-arrow svg { rotate: 90deg; }
+.dock.vertical .tile.drop-before { box-shadow: 0 -6px 0 -2px #fff; }
+.dock.vertical .tile.drop-after { box-shadow: 0 6px 0 -2px #fff; }
+/* Icons lift toward the middle of the screen */
+.dock.pos-top .tile:hover, .dock.pos-top .tile:focus-visible { transform: translateY(4px) scale(1.07); }
+.dock.pos-left .tile:hover, .dock.pos-left .tile:focus-visible { transform: translateX(4px) scale(1.07); }
+.dock.pos-right .tile:hover, .dock.pos-right .tile:focus-visible { transform: translateX(-4px) scale(1.07); }
+.dock.pos-top .tile:active { transform: translateY(2px) scale(1.02); }
+.dock.pos-left .tile:active { transform: translateX(2px) scale(1.02); }
+.dock.pos-right .tile:active { transform: translateX(-2px) scale(1.02); }
+
+/* Drawer opens toward the middle of the screen, and its arrow points that way */
+.dock.pos-top .drawer { bottom: auto; top: calc(100% + 10px); translate: -50% -8px; }
+.dock.pos-top.open .drawer { translate: -50% 0; }
+.dock.pos-left .drawer, .dock.pos-right .drawer {
+  bottom: auto; top: 50%;
+  width: min(calc(5 * (var(--tile) + 32px) + 2 * var(--gap)), 70vw);
+}
+.dock.pos-left .drawer { left: calc(100% + 10px); translate: -8px -50%; }
+.dock.pos-right .drawer { left: auto; right: calc(100% + 10px); translate: 8px -50%; }
+.dock.pos-left.open .drawer, .dock.pos-right.open .drawer { translate: 0 -50%; }
+.dock.pos-top .drawer-btn svg { rotate: 180deg; }
+.dock.pos-left .drawer-btn svg { rotate: 90deg; }
+.dock.pos-right .drawer-btn svg { rotate: -90deg; }
+
+/* While dragging: the edge the bar will land on glows softly */
+.dock-zones { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.dock-zones.on { opacity: 1; }
+.dock-zones span {
+  position: absolute; border-radius: 99px;
+  background: rgba(255,255,255,.1);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+.dock-zones span.near { background: rgba(255,255,255,.55); box-shadow: 0 0 24px rgba(255,255,255,.35); }
+.dock-zones [data-edge="top"] { top: 8px; left: 30%; right: 30%; height: 5px; }
+.dock-zones [data-edge="bottom"] { bottom: 8px; left: 30%; right: 30%; height: 5px; }
+.dock-zones [data-edge="left"] { left: 8px; top: 30%; bottom: 30%; width: 5px; }
+.dock-zones [data-edge="right"] { right: 8px; top: 30%; bottom: 30%; width: 5px; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-grip, .dock-zones, .dock-zones span { transition: none; }
+}
+/* A bar on the left keeps the update notice clear of it */
+body[data-bar="left"] .upd-note { left: calc(var(--tile) + var(--gap) * 2 + 40px); }
+
+/* ---------- quick bar settings (rest on the grip) ---------- */
+.bar-pop {
+  position: fixed; left: 0; top: 0; z-index: 25;
+  width: 300px; padding: 12px 14px 10px;
+  display: grid; gap: 8px;
+  border-radius: 18px;
+  background: rgb(var(--glass-tint, 10 14 16) / min(.95, calc(.78 * var(--glass-k))));
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  font-size: 12.5px; color: rgba(255,255,255,.86);
+}
+.bar-pop .bp-row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 10px; min-height: 30px; }
+.bar-pop .bp-row > span { color: var(--muted); font-weight: 600; }
+.bar-pop .bp-row .s-seg { grid-column: 2 / 4; justify-self: start; }
+.bar-pop .s-seg button { display: grid; place-items: center; }
+.bar-pop .bp-row output { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+.bar-pop .bp-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 8px; margin-top: 2px; border-top: 1px solid rgba(255,255,255,.08);
+  color: var(--muted); font-size: 11.5px;
+}
+.bar-pop .bp-more {
+  border: 0; cursor: pointer; padding: 4px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.1); color: #fff; font: 600 11.5px Inter, system-ui, sans-serif;
+}
+.bar-pop .bp-more:hover { background: rgba(255,255,255,.18); }
+/* the grip stays visible while its panel is open */
+.dock.pop-open .dock-grip { opacity: 1; }
