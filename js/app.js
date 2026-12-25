@@ -4,7 +4,7 @@ import {
   normalizeUrl, prettyName, scanPage, resolveIcon, resolveLocalIcon,
   iconFromImageUrl, iconFromFile, letterTile, SOURCE_LABEL, ICON_PIPELINE,
 } from './icons.js';
-import { fetchCurrent, searchCities, searchPlaces, currentPosition, iconSvg, describe } from './weather.js';
+import { fetchCurrent, fetchForecast, searchCities, searchPlaces, currentPosition, iconSvg, describe } from './weather.js';
 import { readPlace, pickPlace, plainName } from './places.js';
 import { buildSettings } from './settings-ui.js';
 import { uiConfirm, uiAlert } from './ui-dialog.js';
@@ -12,8 +12,11 @@ import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
 import { createSearch, ENGINES } from './search.js';
+import { initJot } from './jot.js';
+import { fromBackup } from './reminders.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
-import { openNotes, NOTES_ICON } from './notes.js';
+import { openNotes, addNote, listNotes, NOTES_ICON } from './notes.js';
+import { loadEvents, loadContests } from './widgets-more.js';
 import { setClock24, fmtTime } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import { checkForUpdate, dismissUpdate, currentVersion, REPO } from './updates.js';
@@ -462,6 +465,7 @@ function fitTopbar() {
   };
   const withDate = mini ? span([...time.children]) : 0;
   const timeOnly = mini ? span([clockEl]) : 0;
+  const jotW = btn + btnGap; // the pencil button always shows
   const levels = mini
     ? [[], ['tb-compact'], ['tb-compact', 'tb-no-date'], ['tb-compact', 'tb-no-date', 'tb-no-night'],
       ['tb-compact', 'tb-no-date', 'tb-no-night', 'tb-no-widgets', 'tb-clock-right']]
@@ -470,10 +474,10 @@ function fitTopbar() {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
     const nBtn = 1 + (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1);
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
-    if (!mini) return pad + left + room + right + pad <= W;
+    if (!mini) return pad + left + room + jotW + right + pad <= W;
     const cw = lv.includes('tb-no-date') ? timeOnly : withDate;
     if (lv.includes('tb-clock-right')) return true;
-    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - room;
+    return W / 2 - cw / 2 >= pad + left + room && W / 2 + cw / 2 <= W - pad - right - jotW - room;
   };
   const pick = levels.find(fits) || levels[levels.length - 1];
   body.classList.add(...pick);
@@ -2137,8 +2141,8 @@ async function resetEverything() {
   location.reload();
 }
 /**
- * What a backup may restore, checked before anything is saved. Only three things come in: the
- * main state (apps, modes, widgets, settings), notes, and app icons. Everything else in the file
+ * What a backup may restore, checked before anything is saved. Only four things come in: the main
+ * state (apps, modes, widgets, settings), notes, reminders, and app icons. Everything else in the file
  * (update records, sign-ins, caches) is ignored: those belong to this computer only, and a file
  * from someone else must never be able to set them (e.g. where Update now downloads from).
  * Throws when the file isn't a usable backup, so a broken file can't leave the new tab blank.
@@ -2163,6 +2167,7 @@ function checkBackup(data) {
   if (obj(data.notes) && Array.isArray(data.notes.list)) {
     out.notes = { ...data.notes, list: data.notes.list.filter((n) => obj(n) && typeof n.id === 'string') };
   }
+  if (obj(data.reminders) && Array.isArray(data.reminders.list)) out.reminders = { list: fromBackup(data.reminders) };
   for (const [k, v] of Object.entries(data)) {
     if (/^icon:[\w-]{1,60}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/') && v.length < 3e6) out[k] = v;
   }
@@ -3171,6 +3176,116 @@ function watchCard(svc, rec) {
 
 /* ============================ search ============================ */
 
+/* ================== answers about your day (search) ================== */
+
+// The search bar's answers (js/assist.js) read this snapshot. To-dos, modes and the schedule come
+// straight from the state; the rest loads the first time a question needs it, then refreshes in the
+// background when it gets old. Every part stays on this computer: the only requests are the ones
+// these features already make (Open-Meteo, your calendar's address, the contest sites).
+const ASSIST_TTL = { weather: 15 * 60e3, events: 10 * 60e3, contests: 30 * 60e3, notes: 0, watch: 0 };
+const assistParts = {}; // part -> { value, at }
+const assistBusy = new Set();
+
+const allProfilesCurrentFirst = () => [profile(), ...state.profiles.filter((p) => p !== profile())];
+const todoWidgets = () => allProfilesCurrentFirst().flatMap((p) => (p.widgets || []).filter((w) => w.type === 'todo').map((w) => ({ w, p })));
+
+async function loadAssistPart(part) {
+  if (part === 'notes') return listNotes();
+  if (part === 'watch') {
+    const got = await store.get(WATCH_SERVICES.map((svc) => watchKey(svc.id)));
+    return WATCH_SERVICES.map((svc) => ({ svc, rec: got[watchKey(svc.id)] }))
+      .filter(({ svc, rec }) => state.settings[svc.setting] !== false && rec?.url && rec.duration
+        && rec.position / rec.duration < 0.95 && Date.now() - rec.updatedAt < WATCH_MAX_AGE)
+      .sort((a, b) => b.rec.updatedAt - a.rec.updatedAt)
+      .map(({ svc, rec }) => ({ title: rec.title, url: rec.url, service: svc.name, episode: episodeLabel(rec), position: rec.position, duration: rec.duration }));
+  }
+  if (part === 'weather') {
+    if (!state.settings.weatherLoc) return null;
+    try {
+      const c = await weatherCoords();
+      if (!c) return null;
+      return { ...(await fetchForecast(c.lat, c.lon, state.settings.weatherUnit)), place: c.name || '' };
+    } catch { return false; }
+  }
+  if (part === 'events') {
+    const urls = [...new Set(state.profiles.flatMap((p) => (p.widgets || []).filter((w) => w.type === 'agenda' && w.data?.url).map((w) => w.data.url)))];
+    if (!urls.length) return null;
+    const got = await Promise.allSettled(urls.map((u) => loadEvents(u)));
+    if (got.every((g) => g.status === 'rejected')) return false;
+    return got.flatMap((g) => (g.status === 'fulfilled' ? g.value : []));
+  }
+  if (part === 'contests') {
+    try { return (await loadContests()).list; } catch { return null; }
+  }
+  return null;
+}
+function needAssist(part) {
+  if (assistBusy.has(part)) return;
+  assistBusy.add(part);
+  loadAssistPart(part)
+    .then((value) => { assistParts[part] = { value, at: Date.now(), key: partKey(part) }; }, (err) => { note('answer data', part, err); })
+    .finally(() => { assistBusy.delete(part); searchUI.refresh(); });
+}
+// What a part was loaded for: a new location, unit or calendar loads it again.
+function partKey(part) {
+  if (part === 'weather') return JSON.stringify([state.settings.weatherLoc, state.settings.weatherUnit]);
+  if (part === 'events') return state.profiles.flatMap((p) => (p.widgets || []).filter((w) => w.type === 'agenda').map((w) => w.data?.url || '')).join(' ');
+  return '';
+}
+const assistValue = (part) => {
+  const hit = assistParts[part];
+  if (!hit || hit.key !== partKey(part)) return undefined;
+  if (Date.now() - hit.at > ASSIST_TTL[part]) needAssist(part); // old: answer from it, refresh behind
+  return hit.value;
+};
+
+function assistData() {
+  return {
+    weather: assistValue('weather'), describe,
+    notes: assistValue('notes'), watch: assistValue('watch'),
+    events: assistValue('events'), contests: assistValue('contests'),
+    todos: todoWidgets().map(({ w }) => ({ title: w.data?.title || 'To-do', items: w.data?.items || [] })),
+    modes: modesOn() ? state.profiles.map((p) => ({ id: p.id, name: p.name })) : [],
+    activeMode: state.activeProfile,
+    schedule: state.autoMode,
+  };
+}
+
+async function runAssistAction(act) {
+  if (act.type === 'todo-add') {
+    let hit = todoWidgets()[0];
+    if (!hit) { // no list anywhere yet: start one in this mode
+      const w = widgets.add('todo');
+      if (!w) return; // no room: the widget layer already said so
+      hit = { w, p: profile() };
+    }
+    const d = hit.w.data;
+    const item = { id: uid(), text: act.text, done: false };
+    d.items = d.items || [];
+    if (d.newOnTop) d.items.unshift(item); else d.items.push(item);
+    save();
+    if (hit.p === profile()) widgets.reset();
+    widgets.say(hit.p === profile() ? `Added to ${d.title || 'To-do'}` : `Added to ${d.title || 'To-do'} in ${hit.p.name}`);
+  } else if (act.type === 'note-add') {
+    await addNote(act.text);
+    delete assistParts.notes;
+    widgets.say('Saved to Notes');
+  } else if (act.type === 'reminder-add') {
+    await jot.addReminder(act.text, act.at);
+    widgets.say(`Reminder set for ${act.when}`);
+  } else if (act.type === 'open-notes') {
+    openNotes(act.id || null);
+  } else if (act.type === 'mode') {
+    if (state.profiles.some((p) => p.id === act.id)) switchMode(act.id);
+  } else if (act.type === 'settings') {
+    openSettings();
+  }
+}
+store.onChange((changes) => {
+  if (changes.notes) delete assistParts.notes;
+  if (Object.keys(changes).some((k) => k.startsWith('watch:'))) delete assistParts.watch;
+});
+
 // "time in …": cities, states and countries are answered from lists on this computer. Any other
 // place is looked up by name with the city search weather uses, once you stop typing for a moment.
 const placeHits = new Map(); // what was typed → { name, tz, exact, people }, or null when nothing was found
@@ -3221,6 +3336,9 @@ const searchUI = createSearch({
   iconFor: (a) => iconSrc(a),
   findZone: zoneOf,
   onPlace: wantPlace,
+  getData: () => (state ? assistData() : {}),
+  onNeed: needAssist,
+  onAction: (act) => runAssistAction(act).catch((err) => note('answer action', err)),
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
   getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
@@ -3474,6 +3592,7 @@ function hideWelcome() {
   setTimeout(() => el.remove(), 400);
 }
 
+let jot = null; // the pencil button: quick notes and reminders (js/jot.js)
 async function boot() {
   store.remove('watch:youtube'); // Keep watching no longer supports YouTube
   store.remove('gacc:seen');     // the old Gmail-page account list (accounts now come from Gmail's feed)
@@ -3487,6 +3606,7 @@ async function boot() {
   document.body.dataset.mode = state.activeProfile;
   applyTypeStyle();
   initSettings();
+  jot = initJot({ btn: $('#jotBtn'), say: (t) => widgets.say(t) });
   applyWallpaper();
   applyNight();
   applyWidgetsShown();

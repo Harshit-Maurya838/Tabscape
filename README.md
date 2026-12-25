@@ -67,6 +67,8 @@ A few ideas guide every decision:
 - One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
 - Developer shortcuts: `!so`, `!mdn`, `!gh`, `!cf 1520A`, `!lc two-sum`, `!gfg`, `!cpp`, `!py`, `!java`, `!npm`, `!yt`, `!w`
 - Start typing anywhere on the page to search
+- Answers about your own day, from what Tabscape already has on your computer: `rain?`, `weather tomorrow`, `sunset`, `next meeting`, `today`, `am i free at 3`, `todos`, `next contest`, `when does work end`, `days until 25 dec`, `continue`
+- Do things from search: `todo buy milk` adds a to-do, `note: call the bank` saves a note, `notes recipe` finds one, `work mode` switches mode
 - Instant answers as you type: sums (`12*8.5`, `15% of 240`), units (`5 km in miles`, `30 c to f`, `2 gb in mb`) and world time (`time in tokyo`, `time in california`, or any town, like `time in sehore`). Press Enter to copy. Worked out on your computer; only a town it doesn't know is looked up by name with Open-Meteo
 
 **Modes**
@@ -174,6 +176,8 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 | `storage`, `unlimitedStorage` | Save your settings, notes and wallpapers locally |
 | `favicon` | Show site icons for your apps |
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail accounts widget checks your accounts |
+| `alarms` | Ring your reminders on time, even with no new tab open |
+| `notifications` (optional) | Show a reminder when its time comes, even with no new tab open. Asked for when you save your first reminder; if you say no, reminders still show in the new tab |
 | `geolocation` | Local weather, only if you allow it (you can type a city instead) |
 | `identity` | Sign in to Pinterest for the Pinterest widget |
 | Access to listed sites | Only the services Tabscape's features talk to (Gmail, calendars, GitHub, coding contests, Tech news, Pinterest, Open-Meteo, App Store and Google icons, Hugging Face), plus Netflix, Prime Video and JioHotstar for Keep watching. The full list is in `manifest.json` |

@@ -3,6 +3,7 @@
 // Everything is worked out here, offline. Maths is parsed by hand (never eval: the extension's
 // rules forbid it, and it would run any code typed into the box). No browser APIs, so tests run in Node.
 import { fmtTime } from './timefmt.js';
+import { assist } from './assist.js';
 
 /* ---------------- numbers ---------------- */
 
@@ -249,9 +250,14 @@ export function timeIn(text, zone, now = new Date()) {
  * → { value: shown big, detail: the small line, copy: what Enter copies }
  * look: a place the page should find online and then ask again (js/places.js).
  */
-export function answer(text, { zone, now } = {}) {
+export function answer(text, { zone, now, data } = {}) {
   const q = (text || '').trim();
-  if (q.length < 2 || q.length > 120 || q.startsWith('!')) return null;
+  if (q.length < 2 || q.length > 160 || q.startsWith('!')) return null;
+
+  // Questions about your own day (weather, to-dos, notes, calendar…) come first.
+  const mine = assist(q, data || {}, now || new Date());
+  if (mine) return mine;
+  if (q.length > 120) return null;
 
   const t = timeIn(q, zone, now);
   if (t && !t.value) return { kind: 'time', need: 'place', look: t.look, value: 'Finding that place…', detail: '' };

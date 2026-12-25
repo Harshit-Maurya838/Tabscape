@@ -2146,6 +2146,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     el?.classList.add('just-added');
     setTimeout(() => el?.classList.remove('just-added'), 700);
     el?.querySelector('input')?.focus();
+    return w;
   }
 
   // Would every widget still fit if the widget area ended at `bottom` (px from the top)?
@@ -2161,6 +2162,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return list.every((w) => w.gx == null || w.gy + cellsOf(w)[1] <= Math.max(2, rows));
   }
 
-  return { render, add, fitsAbove, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
+  // say(text): the same small notice, for things done from elsewhere (search's "todo …").
+  return { render, add, fitsAbove, say: showNoRoom, reset: () => { for (const el of mounted.values()) el.remove(); mounted.clear(); render(); } };
 }
 

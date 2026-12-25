@@ -58,7 +58,11 @@
     "favicon",
     "geolocation",
     "identity",
+    "alarms",
     "declarativeNetRequestWithHostAccess"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "https://mail.google.com/*",
