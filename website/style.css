@@ -227,14 +227,14 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 }
 .tile-download:hover { background: #fff; }
 
-/* CH 3: modes */
+/* Features: modes */
 .seg { display: inline-flex; padding: 4px; gap: 2px; margin-bottom: 22px; background: rgba(0,0,0,.22); border: 1px solid var(--stroke); border-radius: 99px; }
 .seg button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 0; border-radius: 99px; background: none; font-size: 14px; font-weight: 500; color: var(--muted); transition: background .3s var(--ease), color .3s var(--ease); }
 .seg button[aria-pressed="true"] { background: var(--text); color: #111; }
 .mini-dock { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 4px 0 18px; }
 .mini-dock li { padding: 9px 14px; border-radius: 13px; background: rgba(255,255,255,.1); border: 1px solid var(--stroke); font-size: 14px; font-weight: 500; }
 
-/* CH 5: search */
+/* Features: search */
 .search {
   display: flex; align-items: center; gap: 12px;
   margin: 22px 0 10px; padding: 0 10px 0 20px; height: 58px;
@@ -253,7 +253,7 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .bangs button { padding: 6px 11px; border-radius: 99px; border: 1px solid var(--stroke); background: rgba(255,255,255,.07); font-size: 13px; font-weight: 500; color: var(--muted); transition: background .25s, color .25s; }
 .bangs button:hover { background: rgba(255,255,255,.16); color: var(--text); }
 
-/* CH 6: notes. The field is the search field; the card is a widget, under the top bar like in the app. */
+/* Features: notes. The field is the search field; the card is a widget, under the top bar like in the app. */
 .jot-save { padding: 11px 18px; border: 0; border-radius: 99px; background: var(--text); color: #111; font-size: 14px; font-weight: 600; transition: background .3s var(--ease), color .3s var(--ease); }
 .jot-save:hover { background: #fff; }
 .jot-save:disabled { cursor: default; background: rgba(255,255,255,.1); color: var(--muted); } /* quiet until there's something to save */
@@ -273,7 +273,7 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .due-card p { font-size: 17px; font-weight: 600; margin-bottom: 16px; overflow-wrap: anywhere; }
 .due-card div { display: flex; justify-content: flex-end; gap: 8px; }
 
-/* CH 7: widgets, arranged the way they'd sit on a tab */
+/* Features: widgets, arranged the way they'd sit on a tab */
 .widgets-wrap { width: 100%; display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: clamp(24px, 4vw, 64px); align-items: end; }
 .widgets-copy p { color: var(--muted); max-width: 46ch; }
 .widgets-copy h2 { text-shadow: 0 2px 20px rgba(0,0,0,.4); }
@@ -299,7 +299,7 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .w-pomo .w-note { margin-top: 14px; }
 .w-world, .w-contests { align-self: start; }
 
-/* CH 8: engine */
+/* Features: engine */
 .slider { margin-top: 18px; }
 .slider label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .slider label span { font-weight: 450; color: var(--muted); }
@@ -309,7 +309,7 @@ input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; backgroun
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
 input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
 
-/* CH 9: look. The section stands in for a tab: the bar takes a side, the panel gets the middle. */
+/* CH 4: look. The section stands in for a tab: the bar takes a side, the panel gets the middle. */
 .ch-look {
   --glass-k: 1; --tile-round: 26.5%; --bar-gap: 20px;
   display: grid; padding-bottom: 36px;
@@ -345,13 +345,13 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 .ch-look[data-near="left"]::before { left: 8px; top: 30%; bottom: 30%; width: 5px; }
 .ch-look[data-near="right"]::before { right: 8px; top: 30%; bottom: 30%; width: 5px; }
 
-/* CH 10: privacy */
+/* CH 5: privacy */
 .facts { margin: 0 0 20px; display: grid; gap: 16px; }
 .facts dt { font: 400 22px/1.2 Oswald, sans-serif; margin-bottom: 4px; }
 .facts dd { margin: 0; color: var(--muted); }
 .text-link { font-weight: 600; font-size: 15px; }
 
-/* CH 11: install */
+/* CH 6: install */
 .ch-install { flex-direction: column; justify-content: flex-end; gap: 28px; padding-bottom: 32px; }
 .panel-install { width: min(640px, 100%); align-self: center; }
 .steps { list-style: none; counter-reset: s; padding: 0; margin: 20px 0 26px; display: grid; gap: 14px; }
@@ -381,14 +381,11 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 .tuner button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; transition: background .25s; }
 .tuner button:hover { background: rgba(255,255,255,.12); }
 .tuner button:disabled { opacity: .35; cursor: default; background: none; }
-.tuner-label { margin: 0; padding: 0 6px; font-size: 13px; color: var(--muted); white-space: nowrap; min-width: 128px; text-align: center; }
+.tuner-label { margin: 0; padding: 0 6px; font-size: 13px; color: var(--muted); white-space: nowrap; min-width: 164px; font-variant-numeric: tabular-nums; text-align: center; }
 .tuner-label b { font: 500 14px/1 Oswald, sans-serif; letter-spacing: .12em; color: var(--text); margin-right: 4px; }
 .tuner { transition: opacity .4s var(--ease); }
 
 /* ---------- smaller screens ---------- */
-@media (max-width: 1240px) { /* the whole guide fits between the logo and GitHub */
-  .guide a { padding: 7px 9px; }
-}
 @media (max-width: 1100px) {
   .guide { display: none; }
   .widgets-wrap { grid-template-columns: 1fr; }

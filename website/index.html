@@ -56,12 +56,7 @@
   <nav class="guide" aria-label="Channels">
     <a href="#home">Home</a>
     <a href="#depth">Depth</a>
-    <a href="#modes">Modes</a>
-    <a href="#day">Day</a>
-    <a href="#search">Search</a>
-    <a href="#notes">Notes</a>
-    <a href="#widgets">Widgets</a>
-    <a href="#engine">3D Engine</a>
+    <a href="#features">Features</a>
     <a href="#look">Look</a>
     <a href="#privacy">Privacy</a>
     <a href="#install">Install</a>
@@ -112,8 +107,12 @@
     </div>
   </section>
 
-  <!-- CH 3 -->
-  <section class="ch ch-modes" id="modes" data-clock="20,-15,1" data-clock-m="8,.75" data-wall="dusk" data-label="Chill">
+  <!-- CH 3: Features. One channel, one link in the guide, however many features there are.
+       To add a feature, add its section in here with a data-name; the count and the numbers follow. -->
+  <div class="features" id="features" role="group" aria-label="Features">
+
+  <!-- Modes -->
+  <section class="ch ch-modes" id="modes" data-name="Modes" data-clock="20,-15,1" data-clock-m="8,.75" data-wall="dusk">
     <div class="panel panel-right">
       <div class="seg" role="group" aria-label="Pick a mode">
         <button type="button" data-mode="chill" aria-pressed="true">
@@ -132,8 +131,8 @@
     </div>
   </section>
 
-  <!-- CH 4: opens on the visitor's own part of the day (main.js) -->
-  <section class="ch ch-day" id="day" data-clock="20,14,1" data-clock-m="8,.75" data-m-at="800" data-wall="dusk" data-label="Evening">
+  <!-- Day: opens on the visitor's own part of the day (main.js) -->
+  <section class="ch ch-day" id="day" data-name="Day" data-clock="20,14,1" data-clock-m="8,.75" data-m-at="800" data-wall="dusk">
     <div class="panel panel-left">
       <div class="seg" role="group" aria-label="Pick a time of day">
         <button type="button" data-part="morning" aria-pressed="false">Morning</button>
@@ -148,8 +147,8 @@
     </div>
   </section>
 
-  <!-- CH 5 -->
-  <section class="ch ch-search" id="search" data-clock="13,0,.62" data-clock-m="11,.7" data-wall="mountains" data-label="Mountains">
+  <!-- Search -->
+  <section class="ch ch-search" id="search" data-name="Search" data-clock="13,0,.62" data-clock-m="11,.7" data-wall="mountains">
     <div class="panel panel-center">
       <h2>One box for your apps and the web</h2>
       <p>Search with Google, Claude, ChatGPT, Perplexity and more, jump straight to a developer site, or get a sum answered as you type. On a Tabscape tab you can start typing anywhere. Try it here.</p>
@@ -164,8 +163,8 @@
     </div>
   </section>
 
-  <!-- CH 6: the reminders here are real, but only for as long as the page is open -->
-  <section class="ch ch-notes" id="notes" data-clock="24,5,.8" data-clock-m="0,0" data-m-at="1100" data-wall="dusk" data-label="Dusk">
+  <!-- Notes: the reminders here are real, but only for as long as the page is open -->
+  <section class="ch ch-notes" id="notes" data-name="Notes" data-clock="24,5,.8" data-clock-m="0,0" data-m-at="1100" data-wall="dusk">
     <div class="due" id="due" aria-live="polite"></div>
     <div class="panel panel-left">
       <h2>Jot it down, then let it go</h2>
@@ -185,8 +184,8 @@
     </div>
   </section>
 
-  <!-- CH 7 -->
-  <section class="ch ch-widgets" id="widgets" data-clock="13.5,0,1" data-clock-m="0,0" data-wall="glen" data-label="Glen" data-night="1">
+  <!-- Widgets -->
+  <section class="ch ch-widgets" id="widgets" data-name="Widgets" data-clock="13.5,0,1" data-clock-m="0,0" data-wall="glen" data-night="1">
     <div class="widgets-wrap">
       <div class="widgets-copy">
         <h2>Widgets that wait until you look</h2>
@@ -227,8 +226,8 @@
     </div>
   </section>
 
-  <!-- CH 8 -->
-  <section class="ch ch-engine" id="engine" data-clock="14,14,1" data-clock-m="8,.75" data-wall="mountains" data-label="Your photo">
+  <!-- 3D Engine -->
+  <section class="ch ch-engine" id="engine" data-name="3D Engine" data-clock="14,14,1" data-clock-m="8,.75" data-wall="mountains">
     <div class="panel panel-left">
       <h2>Bring your own photo</h2>
       <p>The 3D Wallpaper Engine turns any picture into a Tabscape wallpaper with the clock tucked behind the subject. An on-device depth model finds what's in front. It's an optional ~27&nbsp;MB download, and your photo never leaves your computer.</p>
@@ -240,7 +239,9 @@
     </div>
   </section>
 
-  <!-- CH 9 -->
+  </div>
+
+  <!-- CH 4 -->
   <section class="ch ch-look" id="look" data-clock="20,14,1" data-clock-m="8,.52" data-wall="dusk" data-label="Dusk" data-bar="bottom">
     <div class="panel look-panel" id="lookPanel">
       <h2>Make it yours</h2>
@@ -278,7 +279,7 @@
     </div>
   </section>
 
-  <!-- CH 10 -->
+  <!-- CH 5 -->
   <section class="ch ch-privacy" id="privacy" data-clock="10,-15,1" data-clock-m="8,.75" data-wall="mist" data-label="Mist">
     <div class="panel panel-right">
       <h2>Nothing leaves your browser</h2>
@@ -291,7 +292,7 @@
     </div>
   </section>
 
-  <!-- CH 11 -->
+  <!-- CH 6 -->
   <section class="ch ch-install" id="install" data-clock="0,0,0" data-clock-m="0,0" data-wall="dusk" data-label="Dusk, night mode" data-night="1">
     <div class="panel panel-install">
       <h2>On your new tab in about a minute</h2>

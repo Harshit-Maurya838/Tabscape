@@ -17,10 +17,14 @@ const WALLS = {
 
 const sections = $$('.ch');
 const navLinks = $$('.guide a');
+// The features share one channel: they scroll like the others, but count as one number and one link.
+const channelOf = (sec) => sec.closest('.features') || sec;
+const channels = [...new Set(sections.map(channelOf))];
+const features = $$('.features .ch');
 const time = $('#time');
 let current = null;      // active section
 let wall = null;         // wallpaper on screen
-let overrideTop = null;  // CH 8 slider
+let overrideTop = null;  // the 3D Engine's slider
 let clock24 = false;
 let mode = 'chill';
 let splitShown = false, splitTimer = 0;
@@ -93,9 +97,10 @@ function activate(sec) {
   body.classList.toggle('is-night', !!sec.dataset.night);
   body.classList.toggle('on-home', i === 0);
   body.classList.toggle('on-last', i === sections.length - 1);
-  for (const a of navLinks) a.setAttribute('aria-current', a.hash === '#' + sec.id ? 'true' : 'false');
-  $('#chNum').textContent = 'CH ' + (i + 1);
-  $('#chName').textContent = sec.dataset.label;
+  for (const a of navLinks) a.setAttribute('aria-current', a.hash === '#' + channelOf(sec).id ? 'true' : 'false');
+  $('#chNum').textContent = 'CH ' + (channels.indexOf(channelOf(sec)) + 1);
+  const f = features.indexOf(sec);
+  $('#chName').textContent = f < 0 ? sec.dataset.label : `${sec.dataset.name}, ${f + 1} of ${features.length}`;
   $('#prevCh').disabled = i === 0;
   $('#nextCh').disabled = i === sections.length - 1;
   if (prev?.id === 'depth') setSplit(false);
@@ -141,16 +146,16 @@ function autoSplit() {
 }
 splitBtn.addEventListener('click', () => { splitShown = true; setSplit(!body.classList.contains('split')); });
 
-/* ---------- CH 3: modes ---------- */
+/* ---------- Features: modes ---------- */
 const MODES = {
   chill: {
-    wall: 'dusk', label: 'Chill',
+    wall: 'dusk',
     title: '11 pm on a Sunday',
     text: 'Chill mode keeps the evening apps close: something to watch, something to listen to, your notes. Dusk on the wall and the clock in 12-hour time.',
     apps: ['Netflix', 'Spotify', 'YouTube', 'Notes'],
   },
   work: {
-    wall: 'mist', label: 'Work',
+    wall: 'mist',
     title: '10 am on a Monday',
     text: 'Work mode swaps in the tools for the day: your mail, your repos, your tickets. Mist on the wall and the clock in 24-hour time.',
     apps: ['Gmail', 'GitHub', 'Jira', 'Calendar', 'Docs'],
@@ -162,19 +167,18 @@ for (const b of $$('#modes .seg button')) b.addEventListener('click', () => {
   const m = MODES[mode];
   for (const x of $$('#modes .seg button')) x.setAttribute('aria-pressed', x === b);
   modesSec.dataset.wall = m.wall;
-  modesSec.dataset.label = m.label;
   $('#modeTitle').textContent = m.title;
   $('#modeText').textContent = m.text;
   $('#modeDock').replaceChildren(...m.apps.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
   if (current === modesSec) { current = null; activate(modesSec); }
 });
 
-/* ---------- CH 4: a wallpaper for each part of the day (hours and set from js/daypart.js) ---------- */
+/* ---------- Features: a wallpaper for each part of the day (hours and set from js/daypart.js) ---------- */
 const PARTS = {
-  morning: { from: 5, wall: 'mist', label: 'Morning', clock: '10,15,1', clockM: '8,.75' },
-  day: { from: 11, wall: 'glen', label: 'Day', clock: '13.5,8,1', clockM: '9,.8' },
-  evening: { from: 17, wall: 'dusk', label: 'Evening', clock: '20,14,1', clockM: '8,.75' },
-  night: { from: 20, wall: 'mountains', label: 'Night', clock: '14,14,1', clockM: '8,.75' },
+  morning: { from: 5, wall: 'mist', clock: '10,15,1', clockM: '8,.75' },
+  day: { from: 11, wall: 'glen', clock: '13.5,8,1', clockM: '9,.8' },
+  evening: { from: 17, wall: 'dusk', clock: '20,14,1', clockM: '8,.75' },
+  night: { from: 20, wall: 'mountains', clock: '14,14,1', clockM: '8,.75' },
 };
 const daySec = $('#day');
 function partNow() {
@@ -184,14 +188,14 @@ function partNow() {
 function showPart(id) {
   const p = PARTS[id], from = `${p.from % 12 || 12} ${p.from < 12 ? 'am' : 'pm'}`;
   for (const b of $$('[data-part]', daySec)) b.setAttribute('aria-pressed', b.dataset.part === id);
-  Object.assign(daySec.dataset, { wall: p.wall, label: p.label, clock: p.clock, clockM: p.clockM });
+  Object.assign(daySec.dataset, { wall: p.wall, clock: p.clock, clockM: p.clockM });
   $('#dayText').textContent = `${p.wall[0].toUpperCase() + p.wall.slice(1)}, from ${from}.${id === partNow() ? " That's now." : ''}`;
   if (current === daySec) { current = null; activate(daySec); }
 }
 showPart(partNow());
 for (const b of $$('[data-part]', daySec)) b.addEventListener('click', () => showPart(b.dataset.part));
 
-/* ---------- CH 5: search shortcuts (the same list the extension ships) ---------- */
+/* ---------- Features: search shortcuts (the same list the extension ships) ---------- */
 const enc = encodeURIComponent;
 const BANGS = {
   so: { name: 'Stack Overflow', url: (q) => `https://stackoverflow.com/search?q=${enc(q)}` },
@@ -268,7 +272,7 @@ $('#bangs').append(...EXAMPLES.map((text) => {
   return b;
 }));
 
-/* ---------- CH 6: notes and reminders, read by the extension's own code. Nothing here is saved. ---------- */
+/* ---------- Features: notes and reminders, read by the extension's own code. Nothing here is saved. ---------- */
 const jotForm = $('#jotForm'), jotIn = $('#jot'), jotHint = $('#jotHint'), jotList = $('#jotList'), dueBox = $('#due');
 const BELL = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>';
 const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
@@ -326,7 +330,7 @@ import('./from-app/reminders.js').then(({ parseWhen, fmtWhen, due, pending }) =>
   setInterval(() => { if (due(list).length > dueBox.children.length && dueBox.children.length < 3) draw(); }, 1000);
 }).catch(() => { $('#jotDemo').hidden = true; }); // the words still explain it
 
-/* ---------- CH 7: a pomodoro that actually counts ---------- */
+/* ---------- Features: a pomodoro that actually counts ---------- */
 const pomoBtn = $('#pomoBtn'), pomoTime = $('#pomoTime');
 let left = 25 * 60, pomoTimer = 0;
 const showPomo = () => { pomoTime.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; };
@@ -339,14 +343,14 @@ pomoBtn.addEventListener('click', () => {
   }, 1000);
 });
 
-/* ---------- CH 8: clock height, live on the picture ---------- */
+/* ---------- Features: clock height, live on the picture ---------- */
 $('#clockHeight').addEventListener('input', (e) => {
   if (current?.id !== 'engine') return;
   overrideTop = +e.target.value;
   placeClock();
 });
 
-/* ---------- CH 9: the app bar moves, and the glass and icons change, like in the extension ---------- */
+/* ---------- CH 4: the app bar moves, and the glass and icons change, like in the extension ---------- */
 const look = $('#look'), lookBar = $('#lookBar'), lookPanel = $('#lookPanel');
 const SHAPES = { rounded: '26.5%', circle: '50%', square: '14%' };
 // The clock keeps clear of the bar. On a phone only the bottom bar leaves room for it (0,0 hides it).
