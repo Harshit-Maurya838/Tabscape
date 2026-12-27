@@ -57,9 +57,12 @@
     <a href="#home">Home</a>
     <a href="#depth">Depth</a>
     <a href="#modes">Modes</a>
+    <a href="#day">Day</a>
     <a href="#search">Search</a>
+    <a href="#notes">Notes</a>
     <a href="#widgets">Widgets</a>
     <a href="#engine">3D Engine</a>
+    <a href="#look">Look</a>
     <a href="#privacy">Privacy</a>
     <a href="#install">Install</a>
   </nav>
@@ -125,27 +128,64 @@
       <ul class="mini-dock" id="modeDock" aria-label="Apps in this mode">
         <li>Netflix</li><li>Spotify</li><li>YouTube</li><li>Notes</li>
       </ul>
-      <p class="fine">Each mode keeps its own apps, wallpaper and clock. Add more modes, or give each one a fully separate setup.</p>
+      <p class="fine">Each mode keeps its own apps, wallpaper and clock. Add more modes, or give each one a fully separate setup. They can switch by themselves too, like Work on weekday mornings and Chill in the evening.</p>
     </div>
   </section>
 
-  <!-- CH 4 -->
-  <section class="ch ch-search" id="search" data-clock="13,0,.62" data-clock-m="11,.7" data-wall="mountains" data-label="Mountains">
-    <div class="panel panel-center">
-      <h2>One box for your apps and the web</h2>
-      <p>Search with Google, Claude, ChatGPT, Perplexity and more, or jump straight to a developer site with a shortcut. On a Tabscape tab you can start typing anywhere. Try it here.</p>
-      <form class="search" id="searchForm" role="search">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>
-        <label class="sr" for="q">Try a search shortcut</label>
-        <input id="q" name="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try !cf 1520A or !mdn grid">
-        <kbd>Enter</kbd>
-      </form>
-      <p class="hint" id="hint" aria-live="polite">Type <b>!</b> and a shortcut, then what you're looking for.</p>
-      <div class="bangs" id="bangs" aria-label="Shortcuts"></div>
+  <!-- CH 4: opens on the visitor's own part of the day (main.js) -->
+  <section class="ch ch-day" id="day" data-clock="20,14,1" data-clock-m="8,.75" data-m-at="800" data-wall="dusk" data-label="Evening">
+    <div class="panel panel-left">
+      <div class="seg" role="group" aria-label="Pick a time of day">
+        <button type="button" data-part="morning" aria-pressed="false">Morning</button>
+        <button type="button" data-part="day" aria-pressed="false">Day</button>
+        <button type="button" data-part="evening" aria-pressed="true">Evening</button>
+        <button type="button" data-part="night" aria-pressed="false">Night</button>
+      </div>
+      <h2>A picture for every part of the day</h2>
+      <p>Your wallpaper can change by itself as the day goes on. Each mode keeps its own four, so Work and Chill don't have to match.</p>
+      <p id="dayText">Dusk, from 5 pm.</p>
+      <p class="fine">This is the set you start with. Swap in other wallpapers or your own photos. Turn it on in Settings, under Wallpaper.</p>
     </div>
   </section>
 
   <!-- CH 5 -->
+  <section class="ch ch-search" id="search" data-clock="13,0,.62" data-clock-m="11,.7" data-wall="mountains" data-label="Mountains">
+    <div class="panel panel-center">
+      <h2>One box for your apps and the web</h2>
+      <p>Search with Google, Claude, ChatGPT, Perplexity and more, jump straight to a developer site, or get a sum answered as you type. On a Tabscape tab you can start typing anywhere. Try it here.</p>
+      <form class="search" id="searchForm" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>
+        <label class="sr" for="q">Try a search shortcut</label>
+        <input id="q" name="q" type="text" autocomplete="off" spellcheck="false" placeholder="Try 15% of 240 or !mdn grid">
+        <kbd>Enter</kbd>
+      </form>
+      <p class="hint" id="hint" aria-live="polite">Type <b>!</b> and a shortcut, then what you're looking for. Or just type a sum.</p>
+      <div class="bangs" id="bangs" aria-label="Examples and shortcuts"></div>
+    </div>
+  </section>
+
+  <!-- CH 6: the reminders here are real, but only for as long as the page is open -->
+  <section class="ch ch-notes" id="notes" data-clock="24,5,.8" data-clock-m="0,0" data-m-at="1100" data-wall="dusk" data-label="Dusk">
+    <div class="due" id="due" aria-live="polite"></div>
+    <div class="panel panel-left">
+      <h2>Jot it down, then let it go</h2>
+      <p>Press the pencil on your new tab and type a line. With a time, it's a reminder. Without one, it goes to your notes. Try it here.</p>
+      <div id="jotDemo">
+        <form class="search" id="jotForm">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m5 19 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18Z"/></svg>
+          <label class="sr" for="jot">Note or reminder</label>
+          <input id="jot" name="jot" type="text" maxlength="200" autocomplete="off" placeholder="Try tea in 20 min">
+          <button class="jot-save" type="submit" disabled>Save</button>
+        </form>
+        <p class="hint" id="jotHint" aria-live="polite">Say when, like <b>at 6pm</b>, <b>in 20 min</b> or <b>on friday</b>.</p>
+        <div class="bangs" id="jotExamples" aria-label="Examples"></div>
+        <ul class="ticks jot-list" id="jotList" aria-label="Coming up"></ul>
+      </div>
+      <p class="fine">When it's time, a small card waits on your new tab. Allow notifications to get it with no new tab open. What you type here is gone when you leave.</p>
+    </div>
+  </section>
+
+  <!-- CH 7 -->
   <section class="ch ch-widgets" id="widgets" data-clock="13.5,0,1" data-clock-m="0,0" data-wall="glen" data-label="Glen" data-night="1">
     <div class="widgets-wrap">
       <div class="widgets-copy">
@@ -155,7 +195,7 @@
       <div class="widgets">
         <article class="w w-todo">
           <h3>To-do</h3>
-          <ul>
+          <ul class="ticks">
             <li><label><input type="checkbox" checked> Water the plants</label></li>
             <li><label><input type="checkbox"> Finish the CSS for settings</label></li>
             <li><label><input type="checkbox"> Call Mum back</label></li>
@@ -187,7 +227,7 @@
     </div>
   </section>
 
-  <!-- CH 6 -->
+  <!-- CH 8 -->
   <section class="ch ch-engine" id="engine" data-clock="14,14,1" data-clock-m="8,.75" data-wall="mountains" data-label="Your photo">
     <div class="panel panel-left">
       <h2>Bring your own photo</h2>
@@ -200,7 +240,45 @@
     </div>
   </section>
 
-  <!-- CH 7 -->
+  <!-- CH 9 -->
+  <section class="ch ch-look" id="look" data-clock="20,14,1" data-clock-m="8,.52" data-wall="dusk" data-label="Dusk" data-bar="bottom">
+    <div class="panel look-panel" id="lookPanel">
+      <h2>Make it yours</h2>
+      <p>Drag the app bar to any side of the screen, or pick one here. Then set how clear its glass is and what shape your icons are. The glass can take a little of your wallpaper's colour too.</p>
+      <div class="look-row">
+        <span id="barLabel">App bar</span>
+        <div class="seg seg-icons" role="group" aria-labelledby="barLabel">
+          <button type="button" data-bar="bottom" aria-label="Bottom" title="Bottom" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 16.5h10"/></g></svg></button>
+          <button type="button" data-bar="top" aria-label="Top" title="Top" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7 7.5h10"/></g></svg></button>
+          <button type="button" data-bar="left" aria-label="Left" title="Left" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M7.5 7v10"/></g></svg></button>
+          <button type="button" data-bar="right" aria-label="Right" title="Right" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M16.5 7v10"/></g></svg></button>
+        </div>
+      </div>
+      <div class="look-row">
+        <span id="shapeLabel">Icons</span>
+        <div class="seg" role="group" aria-labelledby="shapeLabel">
+          <button type="button" data-shape="rounded" aria-pressed="true">Rounded</button>
+          <button type="button" data-shape="circle" aria-pressed="false">Circle</button>
+          <button type="button" data-shape="square" aria-pressed="false">Square</button>
+        </div>
+      </div>
+      <div class="slider">
+        <label for="glass">Glass <span>(clear to dark)</span></label>
+        <input id="glass" type="range" min="0" max="100" step="1" value="50">
+      </div>
+    </div>
+    <!-- A picture of the app bar: the buttons above do everything dragging does. -->
+    <div class="dock look-bar" id="lookBar" aria-hidden="true">
+      <span class="tile"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M10.5 9.5v5l4-2.5Z"/></g></svg></span>
+      <span class="tile"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.8" cy="17.5" r="2.2"/><circle cx="16.8" cy="15.5" r="2.2"/></g></svg></span>
+      <span class="tile"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></g></svg></span>
+      <span class="tile"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></g></svg></span>
+      <span class="tile"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4h8l3.5 3.5V20h-11.5Z"/><path d="M9.5 11h5M9.5 15h5"/></g></svg></span>
+      <span class="grip"></span>
+    </div>
+  </section>
+
+  <!-- CH 10 -->
   <section class="ch ch-privacy" id="privacy" data-clock="10,-15,1" data-clock-m="8,.75" data-wall="mist" data-label="Mist">
     <div class="panel panel-right">
       <h2>Nothing leaves your browser</h2>
@@ -213,7 +291,7 @@
     </div>
   </section>
 
-  <!-- CH 8 -->
+  <!-- CH 11 -->
   <section class="ch ch-install" id="install" data-clock="0,0,0" data-clock-m="0,0" data-wall="dusk" data-label="Dusk, night mode" data-night="1">
     <div class="panel panel-install">
       <h2>On your new tab in about a minute</h2>
@@ -234,6 +312,7 @@
     <footer class="foot">
       <span>MIT licensed</span>
       <a href="https://github.com/Harshit-Maurya838/Tabscape" rel="noopener">GitHub</a>
+      <a href="https://github.com/Harshit-Maurya838/Tabscape/releases" rel="noopener">What's new</a>
       <a href="https://github.com/Harshit-Maurya838/Tabscape/issues" rel="noopener">Report a bug</a>
       <span>Made with care by <a href="https://github.com/Harshit-Maurya838" rel="noopener">Harshit</a></span>
     </footer>

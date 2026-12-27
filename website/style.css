@@ -234,7 +234,7 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .mini-dock { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 4px 0 18px; }
 .mini-dock li { padding: 9px 14px; border-radius: 13px; background: rgba(255,255,255,.1); border: 1px solid var(--stroke); font-size: 14px; font-weight: 500; }
 
-/* CH 4: search */
+/* CH 5: search */
 .search {
   display: flex; align-items: center; gap: 12px;
   margin: 22px 0 10px; padding: 0 10px 0 20px; height: 58px;
@@ -248,11 +248,32 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .search kbd { font: 500 12px/1 Inter, sans-serif; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.1); color: var(--muted); }
 .hint { font-size: 14px; min-height: 1.6em; }
 .hint b { color: var(--text); font-weight: 600; }
+.hint .answer { font: 400 20px/0 Oswald, sans-serif; margin: 0 .3em 0 .1em; } /* line-height 0: the line stays the same height */
 .bangs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 .bangs button { padding: 6px 11px; border-radius: 99px; border: 1px solid var(--stroke); background: rgba(255,255,255,.07); font-size: 13px; font-weight: 500; color: var(--muted); transition: background .25s, color .25s; }
 .bangs button:hover { background: rgba(255,255,255,.16); color: var(--text); }
 
-/* CH 5: widgets, arranged the way they'd sit on a tab */
+/* CH 6: notes. The field is the search field; the card is a widget, under the top bar like in the app. */
+.jot-save { padding: 11px 18px; border: 0; border-radius: 99px; background: var(--text); color: #111; font-size: 14px; font-weight: 600; transition: background .3s var(--ease), color .3s var(--ease); }
+.jot-save:hover { background: #fff; }
+.jot-save:disabled { cursor: default; background: rgba(255,255,255,.1); color: var(--muted); } /* quiet until there's something to save */
+/* Small words over the bright sunset: the darker glass that light wallpapers get. */
+.ch-notes .panel, .ch-day[data-wall="dusk"] .panel { background: rgba(14, 26, 30, .72); }
+.ch-notes .bangs button { color: rgba(236, 244, 245, .86); }
+.ch-notes .bangs { justify-content: flex-start; }
+.ch-notes .search input { text-overflow: ellipsis; }
+.jot-list { list-style: none; margin: 18px 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.jot-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.jot-list label { min-width: 0; }
+.jot-list label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jot-list .when { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.due { position: absolute; top: 96px; right: var(--pad); width: min(320px, 100% - 2 * var(--pad)); display: grid; gap: 12px; }
+.due-card h3 { display: flex; align-items: center; gap: 7px; }
+.due-card h3 span { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+.due-card p { font-size: 17px; font-weight: 600; margin-bottom: 16px; overflow-wrap: anywhere; }
+.due-card div { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* CH 7: widgets, arranged the way they'd sit on a tab */
 .widgets-wrap { width: 100%; display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: clamp(24px, 4vw, 64px); align-items: end; }
 .widgets-copy p { color: var(--muted); max-width: 46ch; }
 .widgets-copy h2 { text-shadow: 0 2px 20px rgba(0,0,0,.4); }
@@ -267,18 +288,18 @@ p { margin: 0 0 14px; text-wrap: pretty; }
 .w ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 15px; }
 .w li { display: flex; justify-content: space-between; gap: 12px; }
 .w b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.w-todo label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.w-todo input { appearance: none; width: 18px; height: 18px; margin: 0; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.5); display: grid; place-items: center; cursor: pointer; transition: background .2s, border-color .2s; }
-.w-todo input:checked { background: var(--text); border-color: var(--text); }
-.w-todo input:checked::after { content: ''; width: 9px; height: 5px; border: solid #111; border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -1px; }
-.w-todo input:checked + * , .w-todo label:has(input:checked) { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.4); }
+.ticks label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ticks input { appearance: none; width: 18px; height: 18px; margin: 0; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.5); display: grid; place-items: center; cursor: pointer; transition: background .2s, border-color .2s; }
+.ticks input:checked { background: var(--text); border-color: var(--text); }
+.ticks input:checked::after { content: ''; width: 9px; height: 5px; border: solid #111; border-width: 0 0 2px 2px; rotate: -45deg; translate: 0 -1px; }
+.ticks input:checked + * , .ticks label:has(input:checked) { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.4); }
 .w-pomo { display: flex; flex-direction: column; align-items: flex-start; }
 .pomo-time { font: 300 64px/1 Oswald, sans-serif; font-variant-numeric: tabular-nums; margin: -4px 0 14px; }
 .w-note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 .w-pomo .w-note { margin-top: 14px; }
 .w-world, .w-contests { align-self: start; }
 
-/* CH 6: engine */
+/* CH 8: engine */
 .slider { margin-top: 18px; }
 .slider label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .slider label span { font-weight: 450; color: var(--muted); }
@@ -288,13 +309,49 @@ input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; backgroun
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
 input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
 
-/* CH 7: privacy */
+/* CH 9: look. The section stands in for a tab: the bar takes a side, the panel gets the middle. */
+.ch-look {
+  --glass-k: 1; --tile-round: 26.5%; --bar-gap: 20px;
+  display: grid; padding-bottom: 36px;
+  grid-template: "top top top" auto "left mid right" 1fr "bottom bottom bottom" minmax(calc(90px + var(--bar-gap)), auto) / auto minmax(0, 1fr) auto;
+}
+.look-panel { grid-area: mid; }
+.look-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+.look-row .seg { margin: 0; }
+.seg-icons button { padding: 8px 13px; }
+.look-bar {
+  position: relative; place-self: center; cursor: grab; user-select: none; -webkit-user-select: none;
+  background: rgb(14 26 30 / min(.95, calc(.5 * var(--glass-k))));
+  transition: background .3s var(--ease), box-shadow .3s var(--ease);
+}
+.look-bar .tile, .look-bar .tile:hover { transform: none; background: rgba(255,255,255,.1); border-radius: var(--tile-round); transition: border-radius .35s var(--ease); }
+[data-bar="bottom"] > .look-bar { grid-area: bottom; align-self: end; }
+[data-bar="top"] > .look-bar { grid-area: top; margin-bottom: var(--bar-gap); }
+[data-bar="left"] > .look-bar { grid-area: left; flex-direction: column; margin-right: var(--bar-gap); }
+[data-bar="right"] > .look-bar { grid-area: right; flex-direction: column; margin-left: var(--bar-gap); }
+.grip { position: absolute; left: 50%; top: -15px; translate: -50% 0; width: 76px; height: 16px; display: grid; place-items: center; touch-action: none; }
+.grip::before { content: ''; width: 34px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.6); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+[data-bar="top"] > .look-bar .grip { top: auto; bottom: -15px; }
+[data-bar="left"] > .look-bar .grip, [data-bar="right"] > .look-bar .grip { top: 50%; translate: 0 -50%; width: 16px; height: 76px; }
+[data-bar="left"] > .look-bar .grip { left: auto; right: -15px; }
+[data-bar="right"] > .look-bar .grip { left: -15px; }
+[data-bar="left"] > .look-bar .grip::before, [data-bar="right"] > .look-bar .grip::before { width: 4px; height: 34px; }
+.moving .look-bar { cursor: grabbing; z-index: 2; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+/* While dragging: the side it will land on */
+.ch-look::before { content: ''; position: absolute; border-radius: 99px; background: rgba(255,255,255,.55); box-shadow: 0 0 24px rgba(255,255,255,.35); opacity: 0; transition: opacity .2s; }
+.ch-look.moving::before { opacity: 1; }
+.ch-look[data-near="top"]::before { top: 8px; left: 30%; right: 30%; height: 5px; }
+.ch-look[data-near="bottom"]::before { bottom: 8px; left: 30%; right: 30%; height: 5px; }
+.ch-look[data-near="left"]::before { left: 8px; top: 30%; bottom: 30%; width: 5px; }
+.ch-look[data-near="right"]::before { right: 8px; top: 30%; bottom: 30%; width: 5px; }
+
+/* CH 10: privacy */
 .facts { margin: 0 0 20px; display: grid; gap: 16px; }
 .facts dt { font: 400 22px/1.2 Oswald, sans-serif; margin-bottom: 4px; }
 .facts dd { margin: 0; color: var(--muted); }
 .text-link { font-weight: 600; font-size: 15px; }
 
-/* CH 8: install */
+/* CH 11: install */
 .ch-install { flex-direction: column; justify-content: flex-end; gap: 28px; padding-bottom: 32px; }
 .panel-install { width: min(640px, 100%); align-self: center; }
 .steps { list-style: none; counter-reset: s; padding: 0; margin: 20px 0 26px; display: grid; gap: 14px; }
@@ -329,14 +386,20 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 .tuner { transition: opacity .4s var(--ease); }
 
 /* ---------- smaller screens ---------- */
+@media (max-width: 1240px) { /* the whole guide fits between the logo and GitHub */
+  .guide a { padding: 7px 9px; }
+}
 @media (max-width: 1100px) {
   .guide { display: none; }
   .widgets-wrap { grid-template-columns: 1fr; }
   .widgets { justify-self: stretch; max-width: none; }
+  .ch-look { padding-bottom: 104px; } /* the bar sits above the channel buttons */
 }
 @media (max-width: 720px) {
   .ch { padding: 84px 16px 88px; }
   .ch-home { padding-bottom: 24px; }
+  .ch-look { --bar-gap: 16px; padding-bottom: 88px; }
+  .look-row .seg button { padding: 8px 10px; font-size: 13px; }
   .panel { border-radius: 20px; }
   .panel-center { text-align: left; }
   .bangs { justify-content: flex-start; }
@@ -345,6 +408,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
   .tile { width: 52px; height: 52px; border-radius: 14px; }
   .tile-download { width: auto; padding: 0 16px; font-size: 15px; white-space: nowrap; }
   .widgets { grid-template-columns: 1fr; }
+  .ch-notes { flex-direction: column; justify-content: flex-end; gap: 16px; }
+  .due { position: static; width: 100%; }
+  .ch-notes .bangs button:nth-child(3) { display: none; }
+  .ch-day .seg button { padding: 8px 13px; }
   .tuner { left: 50%; right: auto; translate: -50% 0; bottom: 16px; }
   body.on-home .tuner { opacity: 0; pointer-events: none; }
   .ch-install { padding-bottom: 24px; }
@@ -359,6 +426,12 @@ body.light-wall .panel p, body.light-wall .facts dd { color: rgba(236, 244, 245,
   .tile { height: 48px; }
   .layer-bg .layer-tag { left: auto; right: 14%; top: 62%; }
   .tile:not(.tile-download):nth-child(3) { display: none; }
+}
+@media (max-width: 360px) { /* so the panel still fits beside a bar on the left or right */
+  .ch-day .seg button { padding: 8px; font-size: 13px; }
+  .ch-look { --bar-gap: 12px; }
+  .look-panel { padding: 16px 12px; }
+  .look-row .seg button { padding: 8px 6px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
