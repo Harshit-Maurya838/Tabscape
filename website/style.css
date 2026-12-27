@@ -312,6 +312,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bord
 /* CH 4: look. The section stands in for a tab: the bar takes a side, the panel gets the middle. */
 .ch-look {
   --glass-k: 1; --tile-round: 26.5%; --bar-gap: 20px;
+  overflow-x: clip; /* the panel slides past the edge when the bar leaves the right side */
   display: grid; padding-bottom: 36px;
   grid-template: "top top top" auto "left mid right" 1fr "bottom bottom bottom" minmax(calc(90px + var(--bar-gap)), auto) / auto minmax(0, 1fr) auto;
 }
