@@ -11,7 +11,7 @@ import { uiConfirm, uiAlert } from './ui-dialog.js';
 import { glassStrength, glassTint } from './palette.js';
 import { initFeedback } from './feedback.js';
 import { createWidgetLayer, WIDGET_TYPES, isKnownWidget, findZone } from './widgets.js';
-import { createSearch, ENGINES } from './search.js';
+import { createSearch } from './search.js';
 import { initJot } from './jot.js';
 import { fromBackup } from './reminders.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
@@ -54,7 +54,6 @@ const DEFAULT_SETTINGS = {
   widgetsShown: true,      // top-right button shows / hides widgets
   widgetsFree: true,       // widgets stay where dropped; false snaps them to a grid
   searchOn: true,          // search bar above the bar / Keep watching
-  searchEngine: 'google',  // last service used in the search bar
   watchOn: true,           // Keep watching row; off gives widgets more room
   watchInWork: false,      // Keep watching also in Work mode
   continueWatching: true, // Keep watching: Prime Video
@@ -123,7 +122,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
+const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'searchAnswers', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'barPos'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -1826,27 +1825,13 @@ const SETTINGS = [
     id: 'search',
     title: 'Search',
     icon: ICON.search,
-    summary: () => (!searchShown() ? (modesOn() ? `Off in ${profile().name}` : 'Off') : `${(ENGINES.find((e) => e.id === state.settings.searchEngine) || ENGINES[0]).name}${state.settings.searchApps === false ? '' : ' · finds your apps too'}`),
+    summary: () => (!searchShown() ? (modesOn() ? `Off in ${profile().name}` : 'Off') : (state.settings.searchApps === false ? 'Web' : 'Web · finds your apps too')),
     items: [
       {
         type: 'toggle', label: 'Show search bar',
         hint: () => (modesOn() ? `Just for ${profile().name} mode` : ''),
         get: () => searchShown(), set: (v) => { profile().showSearch = v; save(); },
         onChange: () => applySearchOn(),
-      },
-      {
-        type: 'custom', when: () => searchShown(),
-        render: (el) => { el.innerHTML = '<div class="s-label"><div class="s-title">Search with</div><div class="s-hint">You can also pick it in the search bar</div></div><select class="s-select" id="engineSelect"></select>'; el.querySelector('select').addEventListener('change', (e) => { state.settings.searchEngine = e.target.value; save(); searchUI.refresh(); settingsUI.refresh(); }); },
-        refresh: () => {
-          const sel = $('#engineSelect');
-          if (!sel.options.length) for (const e of ENGINES) sel.add(new Option(e.name, e.id));
-          sel.value = state.settings.searchEngine || 'google';
-        },
-      },
-      {
-        type: 'toggle', label: 'Remember last service', advanced: true, when: () => searchShown(),
-        hint: () => (state.settings.searchRemember === false ? 'Each new tab starts with the service above' : 'The one you pick in the search bar becomes the default'),
-        get: () => state.settings.searchRemember !== false, set: (v) => { state.settings.searchRemember = v; save(); },
       },
       {
         type: 'toggle', label: 'Find my apps', advanced: true, when: () => searchShown(),
@@ -3269,7 +3254,7 @@ async function findPlace(name) {
 }
 
 const searchEl = $('#search');
-let tabEngine = null;
+let tabEngine = 'web'; // a pick in the bar lasts for this tab; new tabs start on the browser's own search engine
 const searchUI = createSearch({
   root: searchEl,
   // Apps from every mode, the current mode's first, without duplicates.
@@ -3281,9 +3266,8 @@ const searchUI = createSearch({
   iconFor: (a) => iconSrc(a),
   findZone: zoneOf,
   onPlace: wantPlace,
-  // With "Remember last service" off, a pick in the bar lasts for this tab only.
-  getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
-  setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
+  getEngine: () => tabEngine,
+  setEngine: (id) => { tabEngine = id; },
   getOptions: () => ({
     apps: state?.settings?.searchApps !== false,
     newTab: !!state?.settings?.searchNewTab,

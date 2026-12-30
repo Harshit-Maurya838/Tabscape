@@ -1,21 +1,19 @@
 // Search bar: one box for your apps and the web.
 // Sums, unit conversions and "time in tokyo" get an instant answer (js/answers.js): Enter copies it.
 // Typing shows matching apps; Enter opens the top app, or searches with the
-// chosen service. Shift+Enter always searches. The chosen service is remembered.
+// chosen service. Shift+Enter always searches. Every new tab starts on web search.
+//
+// Chrome Web Store policy: web searches must go through chrome.search, which uses the search engine
+// set in the browser. Never link to a general search engine (Google, Bing…) from here.
 
 import { answer } from './answers.js';
 
 export const ENGINES = [
-  { id: 'google', ph: 'Search Google or jump to an app', name: 'Google', host: 'google.com', url: (q) => `https://www.google.com/search?q=${q}` },
+  { id: 'web', ph: 'Search the web or jump to an app', name: 'Web', what: 'the web' }, // no url: chrome.search
   { id: 'claude', ph: 'Ask Claude anything or open an app', name: 'Claude', host: 'claude.ai', url: (q) => `https://claude.ai/new?q=${q}` },
   { id: 'chatgpt', ph: 'Ask ChatGPT anything or open an app', name: 'ChatGPT', host: 'chatgpt.com', url: (q) => `https://chatgpt.com/?q=${q}` },
   { id: 'gemini', ph: 'Ask Gemini anything or open an app', name: 'Gemini', host: 'gemini.google.com', url: (q) => `https://gemini.google.com/app?q=${q}`, copy: true },
-  { id: 'perplexity', ph: 'Ask Perplexity or open an app', name: 'Perplexity', host: 'perplexity.ai', url: (q) => `https://www.perplexity.ai/search?q=${q}` },
   { id: 'youtube', ph: 'Find a video or open an app', name: 'YouTube', host: 'youtube.com', url: (q) => `https://www.youtube.com/results?search_query=${q}` },
-  { id: 'duckduckgo', ph: 'Search privately or jump to an app', name: 'DuckDuckGo', host: 'duckduckgo.com', url: (q) => `https://duckduckgo.com/?q=${q}` },
-  { id: 'bing', ph: 'Search Bing or jump to an app', name: 'Bing', host: 'bing.com', url: (q) => `https://www.bing.com/search?q=${q}` },
-  { id: 'yahoo', ph: 'Search Yahoo or jump to an app', name: 'Yahoo', host: 'yahoo.com', url: (q) => `https://search.yahoo.com/search?p=${q}` },
-  { id: 'brave', ph: 'Search Brave or jump to an app', name: 'Brave Search', host: 'search.brave.com', url: (q) => `https://search.brave.com/search?q=${q}` },
   { id: 'wikipedia', ph: 'Look something up or open an app', name: 'Wikipedia', host: 'wikipedia.org', url: (q) => `https://en.wikipedia.org/w/index.php?search=${q}` },
   { id: 'maps', ph: 'Find a place or open an app', name: 'Google Maps', host: 'maps.google.com', url: (q) => `https://www.google.com/maps/search/${q}` },
   { id: 'amazon', ph: 'Shop Amazon or open an app', name: 'Amazon', host: 'amazon.in', url: (q) => `https://www.amazon.in/s?k=${q}` },
@@ -24,7 +22,8 @@ export const ENGINES = [
 ];
 
 // Shortcuts: "!so react hooks" searches Stack Overflow, whatever the chosen service.
-// url gets the raw text (q) and decides itself how to encode it.
+// url gets the raw text (q) and decides itself how to encode it. Where it gives no address,
+// web(q) is the text to search the web for.
 const enc = encodeURIComponent;
 export const BANGS = {
   so: { name: 'Stack Overflow', url: (q) => `https://stackoverflow.com/search?q=${enc(q)}` },
@@ -32,7 +31,8 @@ export const BANGS = {
   gh: { name: 'GitHub', url: (q) => `https://github.com/search?q=${enc(q)}&type=repositories` },
   cf: { // "1520A" opens that problem
     name: 'Codeforces',
-    url: (q) => { const m = q.match(/^(\d+)\s*([a-z]\d?)$/i); return m ? `https://codeforces.com/problemset/problem/${m[1]}/${m[2].toUpperCase()}` : `https://www.google.com/search?q=${enc('site:codeforces.com ' + q)}`; },
+    url: (q) => { const m = q.match(/^(\d+)\s*([a-z]\d?)$/i); return m ? `https://codeforces.com/problemset/problem/${m[1]}/${m[2].toUpperCase()}` : null; },
+    web: (q) => `site:codeforces.com ${q}`,
   },
   lc: { // "two-sum" opens that problem, anything else searches the problem list
     name: 'LeetCode',
@@ -41,7 +41,7 @@ export const BANGS = {
   gfg: { name: 'GeeksforGeeks', url: (q) => `https://www.geeksforgeeks.org/search/?gq=${enc(q)}` },
   cpp: { name: 'cppreference', url: (q) => `https://en.cppreference.com/mwiki/index.php?search=${enc(q)}` },
   py: { name: 'Python docs', url: (q) => `https://docs.python.org/3/search.html?q=${enc(q)}` },
-  java: { name: 'Java docs', url: (q) => `https://www.google.com/search?q=${enc('site:docs.oracle.com/en/java ' + q)}` },
+  java: { name: 'Java docs', web: (q) => `site:docs.oracle.com/en/java ${q}` },
   npm: { name: 'npm', url: (q) => `https://www.npmjs.com/search?q=${enc(q)}` },
   yt: { name: 'YouTube', url: (q) => `https://www.youtube.com/results?search_query=${enc(q)}` },
   w: { name: 'Wikipedia', url: (q) => `https://en.wikipedia.org/w/index.php?search=${enc(q)}` },
@@ -120,7 +120,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function paintEngine() {
     const e = engine();
     engineName.textContent = e.name;
-    engineBtn.title = `Searching with ${e.name}`;
+    engineBtn.title = `Searching ${e.what || e.name}`;
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
 
@@ -233,7 +233,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
 
   function renderHint() {
     const q = input.value.trim();
-    const e = engine();
+    const e = engine(), where = e.what || e.name;
     if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }
     root.classList.add('has-hint');
     const b = parseBang(q);
@@ -248,14 +248,14 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       return;
     }
     if (ans?.copy) {
-      hint.innerHTML = `Press <kbd>Enter</kbd> to copy <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
+      hint.innerHTML = `Press <kbd>Enter</kbd> to copy <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${where}`;
       hint.querySelector('b').textContent = ans.copy;
       return;
     }
     const app = matches[sel];
     hint.innerHTML = app
-      ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
-      : `Press <kbd>Enter</kbd> to search ${e.name}`;
+      ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${where}`
+      : `Press <kbd>Enter</kbd> to search ${where}`;
     if (app) hint.querySelector('b').textContent = app.name;
   }
 
@@ -278,12 +278,22 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function go(url) {
     if (getOptions().newTab) { window.open(url, '_blank', 'noopener'); close(true); input.blur(); } else location.assign(url);
   }
+  /** Search the web with the browser's own search engine. */
+  function searchWeb(text) {
+    const newTab = !!getOptions().newTab;
+    chrome.search.query({ text, disposition: newTab ? 'NEW_TAB' : 'CURRENT_TAB' });
+    if (newTab) { close(true); input.blur(); }
+  }
   async function search() {
     const q = input.value.trim();
     if (!q) return;
     const b = parseBang(q);
-    if (b) return go(b.bang.url(b.q));
+    if (b) {
+      const url = b.bang.url?.(b.q);
+      return url ? go(url) : searchWeb(b.bang.web(b.q));
+    }
     const e = engine();
+    if (!e.url) return searchWeb(q);
     if (e.copy) { try { await navigator.clipboard.writeText(q); } catch { /* no clipboard */ } }
     go(e.url(encodeURIComponent(q)));
   }

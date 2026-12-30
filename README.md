@@ -64,7 +64,7 @@ A few ideas guide every decision:
 **Apps and search**
 - A dock of your own apps: paste a link and the name and icon are found for you
 - Bar or Drawer style, drag to reorder, keyboard navigation
-- One search box for your apps and the web, with Google, Claude, ChatGPT, Perplexity and more
+- One search box for your apps and the web, using the search engine set in your browser, plus Claude, ChatGPT, YouTube, GitHub and more
 - Developer shortcuts: `!so`, `!mdn`, `!gh`, `!cf 1520A`, `!lc two-sum`, `!gfg`, `!cpp`, `!py`, `!java`, `!npm`, `!yt`, `!w`
 - Start typing anywhere on the page to search
 - Instant answers as you type: sums (`12*8.5`, `15% of 240`), units (`5 km in miles`, `30 c to f`, `2 gb in mb`) and world time (`time in tokyo`, `time in california`, or any town, like `time in sehore`). Press Enter to copy. Worked out on your computer; only a town it doesn't know is looked up by name with Open-Meteo
@@ -174,6 +174,7 @@ Tabscape has no backend. It doesn't collect analytics, doesn't use cookies and d
 | `storage`, `unlimitedStorage` | Save your settings, notes and wallpapers locally |
 | `favicon` | Show site icons for your apps |
 | `declarativeNetRequestWithHostAccess` | Stop Gmail's sign-in box from popping up when the Gmail accounts widget checks your accounts |
+| `search` | Search the web with the search engine set in your browser |
 | `alarms` | Ring your reminders on time, even with no new tab open |
 | `notifications` (optional) | Show a reminder when its time comes, even with no new tab open. Asked for when you save your first reminder; if you say no, reminders still show in the new tab |
 | `geolocation` | Local weather, only if you allow it (you can type a city instead) |

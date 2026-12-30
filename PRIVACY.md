@@ -1,6 +1,6 @@
 # Tabscape Privacy Policy
 
-_Last updated: December 25, 2026_
+_Last updated: December 30, 2026_
 
 Tabscape is a new tab page for Chrome and other Chromium browsers. It has no server and no account. The developer does not collect, receive, sell or share any of your data.
 
@@ -18,6 +18,7 @@ Everything Tabscape saves is stored only in your browser (`chrome.storage` and I
 Tabscape makes network requests only for the features you use, and only to the service that feature needs:
 
 - **Weather:** if you turn it on, your location (or the city you type) is sent to [Open-Meteo](https://open-meteo.com/) to get the forecast.
+- **Search:** when you press Enter, what you typed goes to your browser's own search engine, or to the service or site you picked (for example Claude or YouTube).
 - **Time in a place:** if you type something like "time in Sehore" in search and Tabscape doesn't know the town, the place name you typed is sent to Open-Meteo to find its time zone. Turn it off in **Settings → Search → Instant answers**. Sums and units are worked out on your computer.
 - **App icons:** the App Store, Google's favicon service, Chrome's own icon cache, or Brandfetch if you add your own key.
 - **Widgets you connect:** Google Calendar (or an Outlook or iCloud calendar link), Gmail, GitHub, Pinterest, the public contest lists of Codeforces, LeetCode, CodeChef and AtCoder, and Hacker News, DEV and Lobsters for Tech news.
